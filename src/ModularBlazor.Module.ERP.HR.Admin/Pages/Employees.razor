@@ -82,6 +82,92 @@
             <button type="submit" id="hr-change-status" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@(Busy || f.Status == f.SavedStatus && f.Status != "left")">@L["Change status"]</button>
           </div>
         </form>
+
+        @* Contracts: a plain table, MudTail has no list component with row actions. *@
+        <fieldset class="hr-contracts" id="hr-contracts">
+          <legend>@L["Contracts"]</legend>
+          @if (_contracts.Count == 0)
+          {
+            <p class="mud-typography mud-typography-body2 hr-muted" id="hr-no-contracts">@L["No contracts yet."]</p>
+          }
+          else
+          {
+            <table class="hr-table">
+              <thead>
+                <tr><th>@L["Type"]</th><th>@L["From"]</th><th>@L["To"]</th><th>@L["Job title"]</th><th>@L["Grade"]</th><th>@L["Days a week"]</th><th></th></tr>
+              </thead>
+              <tbody>
+                @foreach (var c in _contracts)
+                {
+                  <tr data-sequence="@c.Sequence">
+                    <td>@TypeText(c.Type)</td>
+                    <td><bdi dir="ltr">@Day(c.StartDate)</bdi></td>
+                    <td><bdi dir="ltr">@(c.EffectiveEnd is { } end ? Day(end) : L["Open"].Value)</bdi></td>
+                    <td>@Name(c.JobTitleEn, c.JobTitleAr)</td>
+                    <td>@c.Grade</td>
+                    <td>@c.WorkingDaysPerWeek</td>
+                    <td class="hr-row-actions-cell">
+                      @if (c.TerminatedOn is null)
+                      {
+                        <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small hr-c-edit" @onclick="() => EditContract(c)" disabled="@Busy">@L["Edit"]</button>
+                        <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small hr-c-end" @onclick="() => StartEnding(c)" disabled="@Busy">@L["End contract"]</button>
+                      }
+                      else
+                      {
+                        <span class="hr-muted" title="@c.TerminationReason">@L["Terminated"]</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (_ending is { } ending)
+          {
+            <form class="hr-form hr-status" id="hr-c-end-form" @onsubmit="EndContractAsync" @onsubmit:preventDefault>
+              <label class="hr-field">@L["Last day of the contract"]<input id="hr-c-end-on" type="date" class="mud-input-slot" dir="ltr" required @bind="_endOn" /></label>
+              <label class="hr-field">@L["Reason"]<input id="hr-c-end-reason" class="mud-input-slot" dir="auto" maxlength="500" @bind="_endReason" /></label>
+              <div class="hr-row-actions">
+                <button type="submit" id="hr-c-end-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["End contract {0}", ending.Sequence]</button>
+                <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _ending = null">@L["Cancel"]</button>
+              </div>
+            </form>
+          }
+
+          @if (_contract is { } k)
+          {
+            <form class="hr-form hr-status" id="hr-c-form" @onsubmit="SaveContractAsync" @onsubmit:preventDefault>
+              <label class="hr-field">@L["Type"]
+                <select id="hr-c-type" class="mud-input-slot" @bind="k.Type">
+                  <option value="permanent">@L["Permanent"]</option>
+                  <option value="fixed-term">@L["Fixed term"]</option>
+                  <option value="part-time">@L["Part time"]</option>
+                  <option value="seasonal">@L["Seasonal"]</option>
+                  <option value="internship">@L["Internship"]</option>
+                </select>
+              </label>
+              <label class="hr-field">@L["From"]<input id="hr-c-start" type="date" class="mud-input-slot" dir="ltr" required @bind="k.StartDate" /></label>
+              @if (k.Type != "permanent")
+              {
+                <label class="hr-field">@L["To"]<input id="hr-c-end" type="date" class="mud-input-slot" dir="ltr" @bind="k.EndDate" /></label>
+              }
+              <label class="hr-field">@L["Probation (months, up to 3)"]<input id="hr-c-probation" type="number" min="0" max="3" class="mud-input-slot" dir="ltr" @bind="k.ProbationMonths" /></label>
+              <label class="hr-field">@L["Job title in English"]<input id="hr-c-title-en" class="mud-input-slot" dir="auto" maxlength="200" @bind="k.JobTitleEn" /></label>
+              <label class="hr-field">@L["Job title in Arabic"]<input id="hr-c-title-ar" class="mud-input-slot" dir="auto" maxlength="200" @bind="k.JobTitleAr" /></label>
+              <label class="hr-field">@L["Grade"]<input id="hr-c-grade" class="mud-input-slot" dir="auto" maxlength="50" @bind="k.Grade" /></label>
+              <label class="hr-field">@L["Days a week"]<input id="hr-c-days" type="number" min="1" max="7" class="mud-input-slot" dir="ltr" required @bind="k.WorkingDaysPerWeek" /></label>
+              <div class="hr-row-actions">
+                <button type="submit" id="hr-c-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save contract"]</button>
+                <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _contract = null">@L["Cancel"]</button>
+              </div>
+            </form>
+          }
+          else
+          {
+            <button type="button" id="hr-c-new" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="NewContract" disabled="@Busy">@L["New contract"]</button>
+          }
+        </fieldset>
       }
     </section>
   }
@@ -133,7 +219,38 @@
     public string? LeftReason { get; set; }
   }
 
+  private sealed class ContractForm
+  {
+    public int? Sequence { get; init; }
+    public int Version { get; init; }
+    public string Type { get; set; } = "permanent";
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    public int? ProbationMonths { get; set; }
+    public string? JobTitleEn { get; set; }
+    public string? JobTitleAr { get; set; }
+    public string? Grade { get; set; }
+    public int? WorkingDaysPerWeek { get; set; } = 6;
+  }
+
   private const int PageSize = 20;
+
+  private List<ContractDto> _contracts = [];
+  private ContractForm? _contract;
+  private ContractDto? _ending;
+  private DateOnly? _endOn;
+  private string? _endReason;
+
+  private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+  private string TypeText(string type) => type switch
+  {
+    "fixed-term" => L["Fixed term"].Value,
+    "part-time" => L["Part time"].Value,
+    "seasonal" => L["Seasonal"].Value,
+    "internship" => L["Internship"].Value,
+    _ => L["Permanent"].Value
+  };
 
   private IReadOnlyList<object> Columns =>
   [
@@ -231,15 +348,68 @@
 
   private void OpenCreate() => _form = new EmployeeForm { HireDate = DateOnly.FromDateTime(DateTime.Today) };
 
-  private void OpenEdit(string number)
+  private async Task OpenEdit(string number)
   {
     if (_employees.FirstOrDefault(e => e.Number == number) is not { } e) return;
+    _contract = null;
+    _ending = null;
+    _contracts = [];
     _form = new EmployeeForm
     {
       Version = e.Version, Number = e.Number, NameEn = e.NameEn, NameAr = e.NameAr, NationalId = e.NationalId, BirthDate = e.BirthDate,
       HireDate = e.HireDate, Email = e.Email, Phone = e.Phone, DepartmentUnitId = e.DepartmentUnitId?.ToString() ?? "",
       ManagerNumber = e.ManagerNumber, PersonUserId = e.PersonUserId, SavedStatus = e.Status, Status = e.Status, LeftOn = e.LeftOn, LeftReason = e.LeftReason,
     };
+    await LoadContractsAsync(number);
+  }
+
+  // Contracts have their own permission: without it the employee still opens, and the error says why the list is empty.
+  private async Task LoadContractsAsync(string number) =>
+    await RunAsync(async () => _contracts = [.. await Api.ListContractsAsync(_company, number)]);
+
+  private void NewContract() => _contract = new ContractForm { StartDate = _form?.HireDate };
+
+  private void EditContract(ContractDto c) => _contract = new ContractForm
+  {
+    Sequence = c.Sequence, Version = c.Version, Type = c.Type, StartDate = c.StartDate, EndDate = c.EndDate, ProbationMonths = c.ProbationMonths,
+    JobTitleEn = c.JobTitleEn, JobTitleAr = c.JobTitleAr, Grade = c.Grade, WorkingDaysPerWeek = c.WorkingDaysPerWeek,
+  };
+
+  private void StartEnding(ContractDto c)
+  {
+    _ending = c;
+    _endOn = DateOnly.FromDateTime(DateTime.Today);
+    _endReason = null;
+  }
+
+  private async Task SaveContractAsync()
+  {
+    if (_contract is not { } k || _form is not { } f) return;
+    var input = new ContractInput
+    {
+      Type = k.Type, StartDate = k.StartDate, EndDate = k.Type == "permanent" ? null : k.EndDate, ProbationMonths = k.ProbationMonths,
+      JobTitleEn = k.JobTitleEn, JobTitleAr = k.JobTitleAr, Grade = k.Grade, WorkingDaysPerWeek = k.WorkingDaysPerWeek,
+    };
+    await RunAsync(async () =>
+    {
+      if (k.Sequence is int sequence)
+        await Api.UpdateContractAsync(_company, f.Number, sequence, new ContractEdit { Version = k.Version, Input = input });
+      else
+        await Api.CreateContractAsync(_company, f.Number, new NewContract { Input = input });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _contract = null;
+    }, then: () => LoadContractsAsync(f.Number));
+  }
+
+  private async Task EndContractAsync()
+  {
+    if (_ending is not { } c || _form is not { } f || _endOn is not { } on) return;
+    await RunAsync(async () =>
+    {
+      await Api.TerminateContractAsync(_company, f.Number, c.Sequence, new Termination { Version = c.Version, On = on, Reason = _endReason });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _ending = null;
+    }, then: () => LoadContractsAsync(f.Number));
   }
 
   private async Task SaveAsync()

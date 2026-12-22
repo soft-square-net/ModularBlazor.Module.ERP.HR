@@ -71,6 +71,85 @@ namespace ModularBlazor.Module.ERP.HR.Infrastructure.Data.Migrations.Oracle
                     b.ToTable("erp_hr_companies", (string)null);
                 });
 
+            modelBuilder.Entity("ModularBlazor.Module.ERP.HR.Core.ContractAggregate.Contract", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("NUMBER(10)");
+
+                    OraclePropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CompanyCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<string>("EmployeeNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<string>("EndDate")
+                        .HasColumnType("NVARCHAR2(10)");
+
+                    b.Property<string>("Grade")
+                        .HasMaxLength(50)
+                        .HasColumnType("NVARCHAR2(50)");
+
+                    b.Property<string>("JobTitleAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<string>("JobTitleEn")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("NVARCHAR2(200)");
+
+                    b.Property<int?>("ProbationMonths")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<string>("StartDate")
+                        .IsRequired()
+                        .HasColumnType("NVARCHAR2(10)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("NVARCHAR2(64)");
+
+                    b.Property<string>("TerminatedOn")
+                        .HasColumnType("NVARCHAR2(10)");
+
+                    b.Property<string>("TerminationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("NVARCHAR2(500)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("NVARCHAR2(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("NUMBER(10)");
+
+                    b.Property<int>("WorkingDaysPerWeek")
+                        .HasColumnType("NUMBER(10)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CompanyCode", "EmployeeNumber", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("erp_hr_contracts", (string)null);
+                });
+
             modelBuilder.Entity("ModularBlazor.Module.ERP.HR.Core.EmployeeAggregate.Employee", b =>
                 {
                     b.Property<int>("Id")

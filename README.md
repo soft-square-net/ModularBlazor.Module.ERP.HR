@@ -4,7 +4,7 @@ Human resources for the ModularBlazor ERP: a company's employees, their departme
 holds pay: salaries live in `ModularBlazor.Module.ERP.Payroll`, so people who manage leave cannot reach them. See `erp-architecture-plan.md`
 (phase 5, slices H1 to H4).
 
-**Status (H1):** employees are done. Contracts (H2), leave (H3) and attendance totals (H4) come next.
+**Status (H2):** employees (H1) and contracts (H2) are done. Leave (H3) and attendance totals (H4) come next.
 
 ## Layout
 
@@ -33,6 +33,26 @@ API (`/api/erp-hr/employees`, permissions `erp-hr.employees.read` and `erp-hr.em
 names, status, hire date, last day, department id and path, manager, user, version. Payroll keeps its copy from it.
 
 **Screen** `/erp-hr` (menu Human resources, Employees): a MudTail data table with search, status filter and server paging, and a form for one employee.
+
+## Contracts (H2)
+
+An employee's contracts, with no pay: type (permanent, fixed term, part time, seasonal, internship), start and end dates, probation (up to 3 months),
+job title in both languages, grade and working days a week (1 to 7).
+
+- A permanent contract has no end date; fixed-term, seasonal and internship contracts need one. A probation must end before the contract does.
+- An employee's contracts never overlap. A new contract that runs into an open one is refused with "terminate it first".
+- A contract lies inside the employment: not before the hire date, and for an employee who left, not past the last day worked.
+- A contract that has begun is never deleted. It is terminated on its last day with a reason, and stays in the history; a terminated contract cannot be edited.
+- When an employee is marked as left, their open contracts are terminated on the last day worked ("The employee left"). If a contract starts after that day, the change is refused until it is dealt with.
+
+API (`/api/erp-hr/contracts`, permissions `erp-hr.contracts.read` and `erp-hr.contracts.write`, separate from the employee permissions):
+`GET /{company}/{employee}` (newest first), `POST /{company}/{employee}`, `PUT /{company}/{employee}/{sequence}` (with the version),
+`POST /{company}/{employee}/{sequence}/terminate`.
+
+**Event** `erp-hr.contract-changed.v1` on every create, change and termination: the whole contract (period, effective end, probation end, titles, grade, working days,
+terminated or not, version). Payroll reads it.
+
+**Screen:** a Contracts section in the employee form (plain table with Edit and End contract, and a form; MudTail has no list component with row actions).
 
 ## Not yet tried
 

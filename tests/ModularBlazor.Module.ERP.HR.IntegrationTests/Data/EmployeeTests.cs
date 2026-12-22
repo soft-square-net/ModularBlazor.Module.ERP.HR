@@ -54,7 +54,7 @@ public sealed class EmployeeTests(PostgreSqlDatabase database) : IClassFixture<P
 
         public CreateEmployeeHandler Create => new(Employees, Companies, units, Events);
         public UpdateEmployeeHandler Update => new(Employees, units, Events);
-        public ChangeEmployeeStatusHandler Status => new(Employees, Events);
+        public ChangeEmployeeStatusHandler Status => new(Employees, new EfRepository<ModularBlazor.Module.ERP.HR.Core.ContractAggregate.Contract>(context), Events);
         public ListEmployeesHandler List => new(Employees, Companies, Options.Create(new HROptions()));
         public GetEmployeeHandler Get => new(Employees);
 

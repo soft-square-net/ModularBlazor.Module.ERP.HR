@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Options;
 using soft.square.net.WebApi.Contracts.Messaging;
 using ModularBlazor.Module.ERP.HR.Core.CompanyAggregate;
+using ModularBlazor.Module.ERP.HR.Core.ContractAggregate;
 using ModularBlazor.Module.ERP.HR.Core.EmployeeAggregate;
 using ModularBlazor.Module.ERP.HR.UseCases.Companies;
+using ModularBlazor.Module.ERP.HR.UseCases.Contracts;
 
 namespace ModularBlazor.Module.ERP.HR.UseCases.Employees;
 
@@ -145,7 +147,7 @@ public sealed class UpdateEmployeeHandler(IRepository<Employee> employees, IUnit
 /// <param name="LeftOn">The last day worked; needed for "left".</param>
 public sealed record ChangeEmployeeStatusCommand(string Company, string Number, int Version, string Status, DateOnly? LeftOn, string? Reason) : ICommand<Result<EmployeeDto>>;
 
-public sealed class ChangeEmployeeStatusHandler(IRepository<Employee> employees, IIntegrationEvents events)
+public sealed class ChangeEmployeeStatusHandler(IRepository<Employee> employees, IRepository<Contract> contracts, IIntegrationEvents events)
     : ICommandHandler<ChangeEmployeeStatusCommand, Result<EmployeeDto>>
 {
     public async ValueTask<Result<EmployeeDto>> Handle(ChangeEmployeeStatusCommand command, CancellationToken ct)
@@ -157,7 +159,23 @@ public sealed class ChangeEmployeeStatusHandler(IRepository<Employee> employees,
         if (employee is null) return Result<EmployeeDto>.NotFound($"There is no employee {command.Number} in {command.Company}.");
         if (employee.Version != command.Version) return Result<EmployeeDto>.Conflict(Stale.Message($"The employee {employee.Number}"));
 
+        // Leaving ends the contracts that run past the last day; one that starts after it has to be dealt with first.
+        var toEnd = new List<Contract>();
+        if (status == EmployeeStatus.Left && command.LeftOn is { } left)
+        {
+            var all = await contracts.ListAsync(new ContractsOfEmployeeSpec(employee.CompanyCode, employee.Number), ct);
+            if (all.FirstOrDefault(c => !c.IsTerminated && c.StartDate > left) is { } later)
+                return Result<EmployeeDto>.Invalid(new ValidationError("leftOn", $"Contract {later.Sequence} starts after that day ({later.StartDate:yyyy-MM-dd}). Change or terminate it first."));
+            toEnd = [.. all.Where(c => !c.IsTerminated && (c.EndDate is null || c.EndDate > left))];
+        }
+
         employee.ChangeStatus(status, command.LeftOn, command.Reason);
+        foreach (var contract in toEnd)
+        {
+            contract.Terminate(command.LeftOn!.Value, "The employee left");
+            ContractEvents.Publish(events, contract);
+            await contracts.UpdateAsync(contract, ct);
+        }
 
         EmployeeEvents.Publish(events, employee);
         await employees.UpdateAsync(employee, ct);

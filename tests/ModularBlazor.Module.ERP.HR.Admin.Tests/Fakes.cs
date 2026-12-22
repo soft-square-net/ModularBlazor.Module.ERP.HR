@@ -66,6 +66,14 @@ public sealed class FakeApi : HttpMessageHandler
                          { "companyCode": "HQ", "number": "E-002", "nameEn": "Omar Said", "nameAr": "عمر سعيد", "hireDate": "2027-02-01", "status": "on-leave", "version": 0 } ],
               "page": 1, "pageSize": 20, "total": 2 }
             """,
+        ["/api/erp-hr/contracts/HQ/E-001"] = """
+            [ { "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "type": "fixed-term", "startDate": "2027-01-01", "endDate": "2027-12-31", "effectiveEnd": "2027-12-31",
+                "jobTitleEn": "Editor", "jobTitleAr": "محرر", "grade": "B", "workingDaysPerWeek": 5, "version": 1 },
+              { "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 1, "type": "permanent", "startDate": "2025-01-01", "effectiveEnd": "2026-12-31", "terminatedOn": "2026-12-31",
+                "terminationReason": "Moved", "jobTitleEn": "Reporter", "jobTitleAr": "مراسل", "workingDaysPerWeek": 6, "version": 3 } ]
+            """,
+        ["/api/erp-hr/contracts/HQ/E-001/2"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "type": "fixed-term", "version": 2 }""",
+        ["/api/erp-hr/contracts/HQ/E-001/2/terminate"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "type": "fixed-term", "version": 2 }""",
         ["/api/erp-hr/employees/HQ/E-001"] = """{ "companyCode": "HQ", "number": "E-001", "nameEn": "Mona Adel", "nameAr": "منى عادل", "hireDate": "2027-01-01", "status": "active", "version": 3 }""",
         ["/api/erp-hr/employees/HQ/E-001/status"] = """{ "companyCode": "HQ", "number": "E-001", "nameEn": "Mona Adel", "nameAr": "منى عادل", "hireDate": "2027-01-01", "status": "left", "version": 3 }"""
     };

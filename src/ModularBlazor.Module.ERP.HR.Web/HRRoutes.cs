@@ -10,5 +10,6 @@ public sealed class HRRoutes : ICarterModule
         // Problem details for domain rules and lost races, on the module's own groups (module code, unloads with it).
         // One tag keeps one typed client (HRClient) for the module.
         EmployeeEndpoints.Map(app.MapGroup("/employees").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
+        ContractEndpoints.Map(app.MapGroup("/contracts").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
     }
 }

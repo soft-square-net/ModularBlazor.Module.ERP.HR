@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using soft.square.net.WebApi.Contracts.Tenancy;
 using soft.square.net.WebApi.Data;
 using ModularBlazor.Module.ERP.HR.Core.CompanyAggregate;
+using ModularBlazor.Module.ERP.HR.Core.ContractAggregate;
 using ModularBlazor.Module.ERP.HR.Core.EmployeeAggregate;
 
 namespace ModularBlazor.Module.ERP.HR.Infrastructure.Data;
@@ -22,6 +23,7 @@ public sealed class HRDbContext(DbContextOptions<HRDbContext> options, ITenantCo
 
     public DbSet<CompanyCopy> Companies => Set<CompanyCopy>();
     public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<Contract> Contracts => Set<Contract>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

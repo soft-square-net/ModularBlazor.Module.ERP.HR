@@ -15,3 +15,7 @@
 .hr-field .mud-input-slot { border-block-end: 1px solid var(--mud-palette-lines-inputs); padding-block: 6px; }
 .hr-check { flex-direction: row; align-items: center; gap: 8px; }
 .hr-status { margin-block-start: 16px; padding-block-start: 12px; border-block-start: 1px solid var(--mud-palette-lines-default); }
+.hr-contracts { border: 1px solid var(--mud-palette-lines-default); border-radius: var(--mud-default-borderradius, 8px); padding: 12px; margin-block: 16px 0; margin-inline: 0; min-inline-size: 0; }
+.hr-table { inline-size: 100%; border-collapse: collapse; margin-block-end: 8px; }
+.hr-table th, .hr-table td { text-align: start; padding: 6px 8px; border-block-end: 1px solid var(--mud-palette-lines-default); }
+.hr-row-actions-cell { white-space: nowrap; }
