@@ -126,5 +126,22 @@
   "From year of service": "من سنة الخدمة",
   "Days a year": "الأيام في السنة",
   "Add a line": "إضافة سطر",
-  "New leave type": "نوع إجازة جديد"
+  "New leave type": "نوع إجازة جديد",
+  "Attendance": "الحضور",
+  "Month": "الشهر",
+  "Attendance of {0}": "حضور {0}",
+  "This month is closed and was sent to Payroll.": "هذا الشهر مقفل وأُرسل إلى الرواتب.",
+  "Days worked": "أيام العمل",
+  "Days absent": "أيام الغياب",
+  "Late minutes": "دقائق التأخير",
+  "Overtime hours": "ساعات العمل الإضافي",
+  "Unpaid leave days": "أيام الإجازة بدون أجر",
+  "Nobody was at work in this month.": "لم يكن أحد على رأس العمل في هذا الشهر.",
+  "Reopen the month": "إعادة فتح الشهر",
+  "Close the month and send to Payroll": "إقفال الشهر وإرساله إلى الرواتب",
+  "Paste from Excel: employee number, days worked, days absent, late minutes, overtime hours": "الصق من إكسل: رقم الموظف، أيام العمل، أيام الغياب، دقائق التأخير، ساعات العمل الإضافي",
+  "Import": "استيراد",
+  "The month is closed and the totals were sent to Payroll.": "تم إقفال الشهر وأُرسلت الإجماليات إلى الرواتب.",
+  "This line has not 5 numbers: {0}": "هذا السطر ليس فيه 5 أعمدة صحيحة: {0}",
+  "{0} lines saved.": "تم حفظ {0} سطر."
 }

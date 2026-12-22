@@ -1262,10 +1262,550 @@
           }
         }
       }
+    },
+    "/api/erp-hr/attendance/{company}/{year}/{month}": {
+      "get": {
+        "tags": [
+          "HR"
+        ],
+        "operationId": "HR_GetAttendanceMonth",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceMonthDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-hr/attendance/{company}/{year}/{month}/{employee}": {
+      "put": {
+        "tags": [
+          "HR"
+        ],
+        "operationId": "HR_SaveAttendance",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "employee",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceRowDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-hr/attendance/{company}/{year}/{month}/import": {
+      "post": {
+        "tags": [
+          "HR"
+        ],
+        "operationId": "HR_ImportAttendance",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceImportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-hr/attendance/{company}/{year}/{month}/close": {
+      "post": {
+        "tags": [
+          "HR"
+        ],
+        "operationId": "HR_CloseAttendance",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendancePeriodDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/erp-hr/attendance/{company}/{year}/{month}/reopen": {
+      "post": {
+        "tags": [
+          "HR"
+        ],
+        "operationId": "HR_ReopenAttendance",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendancePeriodDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AttendanceEdit": {
+        "required": [
+          "version",
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "input": {
+            "$ref": "#/components/schemas/AttendanceInput"
+          }
+        }
+      },
+      "AttendanceImport": {
+        "required": [
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceImportRow"
+            }
+          }
+        }
+      },
+      "AttendanceImportDto": {
+        "required": [
+          "saved"
+        ],
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AttendanceImportRow": {
+        "required": [
+          "employeeNumber",
+          "input"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeNumber": {
+            "type": "string"
+          },
+          "input": {
+            "$ref": "#/components/schemas/AttendanceInput"
+          }
+        }
+      },
+      "AttendanceInput": {
+        "required": [
+          "daysWorked",
+          "absenceDays",
+          "lateMinutes",
+          "overtimeHours",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "daysWorked": {
+            "type": "number",
+            "format": "double"
+          },
+          "absenceDays": {
+            "type": "number",
+            "format": "double"
+          },
+          "lateMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overtimeHours": {
+            "type": "number",
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AttendanceMonthDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "month",
+          "closed",
+          "closedAt",
+          "closedBy",
+          "periodVersion",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendanceRowDto"
+            }
+          }
+        }
+      },
+      "AttendancePeriodDto": {
+        "required": [
+          "companyCode",
+          "year",
+          "month",
+          "closed",
+          "closedAt",
+          "closedBy",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "companyCode": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "month": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AttendanceRowDto": {
+        "required": [
+          "employeeNumber",
+          "employeeNameEn",
+          "employeeNameAr",
+          "daysWorked",
+          "absenceDays",
+          "lateMinutes",
+          "overtimeHours",
+          "note",
+          "unpaidLeaveDays",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "employeeNumber": {
+            "type": "string"
+          },
+          "employeeNameEn": {
+            "type": "string"
+          },
+          "employeeNameAr": {
+            "type": "string"
+          },
+          "daysWorked": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "absenceDays": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lateMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "overtimeHours": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unpaidLeaveDays": {
+            "type": "number",
+            "format": "double"
+          },
+          "version": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ContractDto": {
         "required": [
           "companyCode",

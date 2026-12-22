@@ -1,0 +1,225 @@
+@page "/erp-hr/attendance"
+@inherits HRPageBase
+@using System.Globalization
+@using System.Net.Http.Json
+
+@* A company's attendance totals for one month: days worked, absences, late minutes and overtime per employee; closing the month sends them to Payroll. *@
+
+<PageHeader Title="@L["Attendance"]" />
+
+<div class="mud-container hr-page">
+  <header class="hr-header">
+    <label class="hr-field">@L["Company"]
+      <select id="hr-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompanyAsync" disabled="@Busy">
+        @foreach (var c in _companies)
+        {
+          <option value="@c.Code">@($"{c.Code} - {Name(c.NameEn, c.NameAr)}")</option>
+        }
+      </select>
+    </label>
+    <form class="hr-actions" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+      <label class="hr-field">@L["Year"]<input id="hr-a-year" type="number" min="2000" max="2200" class="mud-input-slot" dir="ltr" @bind="_year" /></label>
+      <label class="hr-field">@L["Month"]
+        <select id="hr-a-month" class="mud-input-slot" @bind="_month">
+          @for (var m = 1; m <= 12; m++)
+          {
+            <option value="@m">@MonthName(m)</option>
+          }
+        </select>
+      </label>
+      <button type="submit" id="hr-a-show" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@(Busy || _company.Length == 0)">@L["Show"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 hr-error" role="alert">@Error</p>
+  }
+
+  @if (_month_ is { } month)
+  {
+    <section class="mud-paper mud-elevation-2 hr-card" id="hr-a-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Attendance of {0}", $"{month.Year}-{month.Month:00}"]</h2>
+      @if (month.Closed)
+      {
+        <p class="mud-typography mud-typography-body2" id="hr-a-closed">@L["This month is closed and was sent to Payroll."]</p>
+      }
+
+      @* A plain table with inputs: MudTail has no editable grid for these totals. *@
+      <table class="hr-table" id="hr-a-table">
+        <thead>
+          <tr><th>@L["Employee"]</th><th>@L["Days worked"]</th><th>@L["Days absent"]</th><th>@L["Late minutes"]</th><th>@L["Overtime hours"]</th><th>@L["Unpaid leave days"]</th><th></th></tr>
+        </thead>
+        <tbody>
+          @foreach (var row in _rows)
+          {
+            <tr data-employee="@row.Number">
+              <td>@row.Number - @Name(row.NameEn, row.NameAr)</td>
+              <td><input type="number" min="0" max="31" step="0.5" class="mud-input-slot hr-a-worked" dir="ltr" disabled="@(month.Closed || Busy)" @bind="row.DaysWorked" /></td>
+              <td><input type="number" min="0" max="31" step="0.5" class="mud-input-slot hr-a-absent" dir="ltr" disabled="@(month.Closed || Busy)" @bind="row.AbsenceDays" /></td>
+              <td><input type="number" min="0" class="mud-input-slot hr-a-late" dir="ltr" disabled="@(month.Closed || Busy)" @bind="row.LateMinutes" /></td>
+              <td><input type="number" min="0" step="0.25" class="mud-input-slot hr-a-overtime" dir="ltr" disabled="@(month.Closed || Busy)" @bind="row.OvertimeHours" /></td>
+              <td>@row.UnpaidLeaveDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+              <td class="hr-row-actions-cell"><button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small hr-a-save" @onclick="() => SaveRowAsync(row)" disabled="@(month.Closed || Busy)">@L["Save"]</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (_rows.Count == 0)
+      {
+        <p class="mud-typography mud-typography-body2 hr-muted" id="hr-a-empty">@L["Nobody was at work in this month."]</p>
+      }
+
+      <div class="hr-row-actions">
+        @if (month.Closed)
+        {
+          <button type="button" id="hr-a-reopen" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" @onclick="ReopenAsync" disabled="@Busy">@L["Reopen the month"]</button>
+        }
+        else
+        {
+          <button type="button" id="hr-a-close" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" @onclick="CloseAsync" disabled="@Busy">@L["Close the month and send to Payroll"]</button>
+        }
+      </div>
+
+      @if (!month.Closed)
+      {
+        @* Paste what was copied from Excel: one employee per line, columns separated by tabs or commas. *@
+        <form class="hr-form hr-status" id="hr-a-import-form" @onsubmit="ImportAsync" @onsubmit:preventDefault>
+          <label class="hr-field" style="grid-column: 1 / -1">@L["Paste from Excel: employee number, days worked, days absent, late minutes, overtime hours"]
+            <textarea id="hr-a-paste" class="mud-input-slot" rows="5" dir="ltr" @bind="_paste"></textarea>
+          </label>
+          <div class="hr-row-actions">
+            <button type="submit" id="hr-a-import" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@(Busy || _paste.Trim().Length == 0)">@L["Import"]</button>
+          </div>
+        </form>
+      }
+    </section>
+  }
+</div>
+
+@code {
+  private sealed record Company(string Code, string NameEn, string NameAr);
+
+  private sealed class RowForm
+  {
+    public string Number { get; init; } = "";
+    public string NameEn { get; init; } = "";
+    public string NameAr { get; init; } = "";
+    public int? Version { get; set; }
+    public decimal DaysWorked { get; set; }
+    public decimal AbsenceDays { get; set; }
+    public int LateMinutes { get; set; }
+    public decimal OvertimeHours { get; set; }
+    public string? Note { get; set; }
+    public decimal UnpaidLeaveDays { get; init; }
+  }
+
+  private List<Company> _companies = [];
+  private List<RowForm> _rows = [];
+  private AttendanceMonthDto? _month_;
+  private string _company = "";
+  private int _year = DateTime.Today.AddMonths(-1).Year;
+  private int _month = DateTime.Today.AddMonths(-1).Month;
+  private string _paste = "";
+
+  private static string MonthName(int month) => CultureInfo.CurrentUICulture.DateTimeFormat.GetMonthName(month);
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = await HttpClients.CreateClient(HttpClientNames.WebApi).GetFromJsonAsync<List<Company>>("api/erp-masterdata/companies") ?? [];
+      _company = _companies.FirstOrDefault()?.Code ?? "";
+    });
+    if (_company.Length > 0) await LoadAsync();
+  }
+
+  private async Task ChooseCompanyAsync(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync() => await RunAsync(ReadAsync);
+
+  private async Task ReadAsync()
+  {
+    var month = await Api.GetAttendanceMonthAsync(_company, _year, _month);
+    _month_ = month;
+    _rows =
+    [
+      .. month.Rows.Select(r => new RowForm
+      {
+        Number = r.EmployeeNumber, NameEn = r.EmployeeNameEn, NameAr = r.EmployeeNameAr, Version = r.Version, DaysWorked = r.DaysWorked ?? 0, AbsenceDays = r.AbsenceDays ?? 0,
+        LateMinutes = r.LateMinutes ?? 0, OvertimeHours = r.OvertimeHours ?? 0, Note = r.Note, UnpaidLeaveDays = r.UnpaidLeaveDays,
+      })
+    ];
+  }
+
+  private static AttendanceInput InputOf(RowForm r) => new()
+  {
+    DaysWorked = r.DaysWorked, AbsenceDays = r.AbsenceDays, LateMinutes = r.LateMinutes, OvertimeHours = r.OvertimeHours, Note = r.Note,
+  };
+
+  private async Task SaveRowAsync(RowForm row) => await RunAsync(async () =>
+  {
+    await Api.SaveAttendanceAsync(_company, _year, _month, row.Number, new AttendanceEdit { Version = row.Version, Input = InputOf(row) });
+    await MudTail.ToastAsync(L["Saved."], "success");
+    await ReadAsync();
+  });
+
+  private async Task CloseAsync() => await RunAsync(async () =>
+  {
+    await Api.CloseAttendanceAsync(_company, _year, _month);
+    await MudTail.ToastAsync(L["The month is closed and the totals were sent to Payroll."], "success");
+    await ReadAsync();
+  });
+
+  private async Task ReopenAsync() => await RunAsync(async () =>
+  {
+    await Api.ReopenAttendanceAsync(_company, _year, _month);
+    await MudTail.ToastAsync(L["Saved."], "success");
+    await ReadAsync();
+  });
+
+  // One employee per line; tabs (from Excel) or commas between the columns. The first line may be a header.
+  private static List<AttendanceImportRow>? ParsePaste(string text, out string? problem)
+  {
+    problem = null;
+    var rows = new List<AttendanceImportRow>();
+    var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    for (var i = 0; i < lines.Length; i++)
+    {
+      var cells = lines[i].Split(['\t', ','], StringSplitOptions.TrimEntries);
+      if (i == 0 && cells.Skip(1).All(c => !decimal.TryParse(c, NumberStyles.Number, CultureInfo.InvariantCulture, out _))) continue; // a header: no numbers in it
+      if (cells.Length < 5 || !decimal.TryParse(cells[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var worked)
+          || !decimal.TryParse(cells[2], NumberStyles.Number, CultureInfo.InvariantCulture, out var absent)
+          || !int.TryParse(cells[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var late)
+          || !decimal.TryParse(cells[4], NumberStyles.Number, CultureInfo.InvariantCulture, out var overtime))
+      {
+        problem = lines[i];
+        return null;
+      }
+      rows.Add(new AttendanceImportRow { EmployeeNumber = cells[0], Input = new AttendanceInput { DaysWorked = worked, AbsenceDays = absent, LateMinutes = late, OvertimeHours = overtime } });
+    }
+    if (rows.Count == 0) problem = text.Trim();
+    return rows.Count == 0 ? null : rows;
+  }
+
+  private async Task ImportAsync()
+  {
+    if (ParsePaste(_paste, out var problem) is not { } rows)
+    {
+      Error = L["This line has not 5 numbers: {0}", problem ?? ""];
+      return;
+    }
+    await RunAsync(async () =>
+    {
+      var saved = await Api.ImportAttendanceAsync(_company, _year, _month, new AttendanceImport { Rows = rows });
+      await MudTail.ToastAsync(L["{0} lines saved.", saved.Saved], "success");
+      _paste = "";
+      await ReadAsync();
+    });
+  }
+}

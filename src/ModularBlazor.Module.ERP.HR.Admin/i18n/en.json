@@ -126,5 +126,22 @@
   "From year of service": "From year of service",
   "Days a year": "Days a year",
   "Add a line": "Add a line",
-  "New leave type": "New leave type"
+  "New leave type": "New leave type",
+  "Attendance": "Attendance",
+  "Month": "Month",
+  "Attendance of {0}": "Attendance of {0}",
+  "This month is closed and was sent to Payroll.": "This month is closed and was sent to Payroll.",
+  "Days worked": "Days worked",
+  "Days absent": "Days absent",
+  "Late minutes": "Late minutes",
+  "Overtime hours": "Overtime hours",
+  "Unpaid leave days": "Unpaid leave days",
+  "Nobody was at work in this month.": "Nobody was at work in this month.",
+  "Reopen the month": "Reopen the month",
+  "Close the month and send to Payroll": "Close the month and send to Payroll",
+  "Paste from Excel: employee number, days worked, days absent, late minutes, overtime hours": "Paste from Excel: employee number, days worked, days absent, late minutes, overtime hours",
+  "Import": "Import",
+  "The month is closed and the totals were sent to Payroll.": "The month is closed and the totals were sent to Payroll.",
+  "This line has not 5 numbers: {0}": "This line has not 5 numbers: {0}",
+  "{0} lines saved.": "{0} lines saved."
 }

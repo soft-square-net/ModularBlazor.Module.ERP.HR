@@ -21,6 +21,9 @@ public static class HREvents
     /// <summary>Published when a leave request is submitted, approved, rejected or cancelled (see <see cref="Leave.LeaveChanged"/>). Attendance and Payroll read it.</summary>
     public const string LeaveChanged = "erp-hr.leave-changed.v1";
 
+    /// <summary>Published for each employee when a company's attendance month is closed (see <see cref="Attendance.AttendanceClosed"/>). Payroll reads it.</summary>
+    public const string AttendanceClosed = "erp-hr.attendance-closed.v1";
+
     /// <summary>The patterns this module handles (the manifest's <c>Subscriptions</c>).</summary>
     public static IReadOnlyList<string> Subscriptions { get; } = [CompanyChanged, UnitMoved];
 }

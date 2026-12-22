@@ -153,6 +153,13 @@ public sealed class EmployeesByNumbersSpec : Specification<Employee>
         Query.Where(e => e.CompanyCode == company && numbers.Contains(e.Number)).AsNoTracking();
 }
 
+/// <summary>The employees at work at some time in a period: hired by its last day and not left before its first.</summary>
+public sealed class EmployeesInPeriodSpec : Specification<Employee>
+{
+    public EmployeesInPeriodSpec(string company, DateOnly from, DateOnly to) =>
+        Query.Where(e => e.CompanyCode == company && e.HireDate <= to && (e.LeftOn == null || e.LeftOn >= from)).OrderBy(e => e.Number).AsNoTracking();
+}
+
 /// <summary>The employees whose department is the unit or below it.</summary>
 public sealed class EmployeesBelowPathSpec : Specification<Employee>
 {

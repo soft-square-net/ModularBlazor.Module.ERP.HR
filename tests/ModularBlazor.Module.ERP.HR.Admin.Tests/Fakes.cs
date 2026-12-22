@@ -106,6 +106,16 @@ public sealed class FakeApi : HttpMessageHandler
         ["/api/erp-hr/leave/HQ/E-001/1/cancel"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 1, "leaveTypeCode": "ANNUAL", "from": "2027-02-07", "to": "2027-02-10", "halfDay": false, "days": 4, "status": "cancelled", "version": 3 }""",
         ["/api/erp-hr/leave/HQ/E-002/3/approve"] = """{ "companyCode": "HQ", "employeeNumber": "E-002", "sequence": 3, "leaveTypeCode": "ANNUAL", "from": "2027-03-07", "to": "2027-03-11", "halfDay": false, "days": 5, "status": "approved", "version": 2 }""",
         ["/api/erp-hr/leave/HQ/E-002/3/reject"] = """{ "companyCode": "HQ", "employeeNumber": "E-002", "sequence": 3, "leaveTypeCode": "ANNUAL", "from": "2027-03-07", "to": "2027-03-11", "halfDay": false, "days": 5, "status": "rejected", "version": 2 }""",
+        ["/api/erp-hr/attendance/HQ/2027/3"] = """
+            { "companyCode": "HQ", "year": 2027, "month": 3, "closed": false, "periodVersion": 0,
+              "rows": [ { "employeeNumber": "E-001", "employeeNameEn": "Mona Adel", "employeeNameAr": "منى عادل", "daysWorked": 21, "absenceDays": 1, "lateMinutes": 20, "overtimeHours": 4, "unpaidLeaveDays": 4, "version": 2 },
+                        { "employeeNumber": "E-002", "employeeNameEn": "Omar Said", "employeeNameAr": "عمر سعيد", "unpaidLeaveDays": 0 } ] }
+            """,
+        ["/api/erp-hr/attendance/HQ/2027/3/E-001"] = """{ "employeeNumber": "E-001", "employeeNameEn": "Mona Adel", "employeeNameAr": "منى عادل", "unpaidLeaveDays": 0, "version": 3 }""",
+        ["/api/erp-hr/attendance/HQ/2027/3/E-002"] = """{ "employeeNumber": "E-002", "employeeNameEn": "Omar Said", "employeeNameAr": "عمر سعيد", "unpaidLeaveDays": 0, "version": 0 }""",
+        ["/api/erp-hr/attendance/HQ/2027/3/import"] = """{ "saved": 2 }""",
+        ["/api/erp-hr/attendance/HQ/2027/3/close"] = """{ "companyCode": "HQ", "year": 2027, "month": 3, "closed": true, "version": 1 }""",
+        ["/api/erp-hr/attendance/HQ/2027/3/reopen"] = """{ "companyCode": "HQ", "year": 2027, "month": 3, "closed": false, "version": 2 }""",
         ["/api/erp-hr/employees/HQ/E-001/status"] = """{ "companyCode": "HQ", "number": "E-001", "nameEn": "Mona Adel", "nameAr": "منى عادل", "hireDate": "2027-01-01", "status": "left", "version": 3 }"""
     };
 

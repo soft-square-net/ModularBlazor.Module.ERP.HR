@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Contracts.Messaging;
 using ModularBlazor.Module.ERP.HR.Infrastructure;
 using ModularBlazor.Module.ERP.HR.UseCases;
 using ModularBlazor.Module.ERP.HR.UseCases.Companies;
+using ModularBlazor.Module.ERP.HR.UseCases.Attendance;
 using ModularBlazor.Module.ERP.HR.UseCases.Employees;
 using ModularBlazor.Module.ERP.HR.UseCases.Leave;
 
@@ -18,6 +19,7 @@ public static class ServiceConfigs
         services.AddInfrastructureServices();
         services.AddScoped<CompanyDirectory>();
         services.AddScoped<WorkingCalendar>();
+        services.AddScoped<UnpaidLeaveCalculator>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.

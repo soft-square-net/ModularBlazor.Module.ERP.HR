@@ -10,6 +10,9 @@ public static class HRPermissions
     public const string LeaveRequest = "erp-hr.leave.request";
     public const string LeaveApprove = "erp-hr.leave.approve";
     public const string LeaveManage = "erp-hr.leave.manage";
+    public const string AttendanceRead = "erp-hr.attendance.read";
+    public const string AttendanceWrite = "erp-hr.attendance.write";
+    public const string AttendanceClose = "erp-hr.attendance.close";
 
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
@@ -20,6 +23,9 @@ public static class HRPermissions
         new(LeaveRead, "View leave requests, balances and the leave calendar"),
         new(LeaveRequest, "Make, change, submit and cancel leave requests") { BlockedWhileActing = true },
         new(LeaveApprove, "Approve or reject submitted leave requests") { BlockedWhileActing = true },
-        new(LeaveManage, "Set up leave types and their entitlement, public holidays and the weekly days off") { BlockedWhileActing = true }
+        new(LeaveManage, "Set up leave types and their entitlement, public holidays and the weekly days off") { BlockedWhileActing = true },
+        new(AttendanceRead, "View the attendance totals of employees"),
+        new(AttendanceWrite, "Enter and import the attendance totals of an open month") { BlockedWhileActing = true },
+        new(AttendanceClose, "Close and reopen a month's attendance; closing sends the totals to Payroll") { BlockedWhileActing = true }
     ];
 }

@@ -13,5 +13,6 @@ public sealed class HRRoutes : ICarterModule
         ContractEndpoints.Map(app.MapGroup("/contracts").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
         LeaveSetupEndpoints.Map(app.MapGroup("/leave-setup").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
         LeaveEndpoints.Map(app.MapGroup("/leave").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
+        AttendanceEndpoints.Map(app.MapGroup("/attendance").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
     }
 }

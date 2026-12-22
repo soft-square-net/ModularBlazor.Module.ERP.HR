@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ModularBlazor.Module.ERP.HR.Core;
 using ModularBlazor.Module.ERP.HR.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.HR.Core.ContractAggregate;
+using ModularBlazor.Module.ERP.HR.Core.AttendanceAggregate;
 using ModularBlazor.Module.ERP.HR.Core.EmployeeAggregate;
 using ModularBlazor.Module.ERP.HR.Core.LeaveAggregate;
 
@@ -38,6 +39,34 @@ public sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         contract.Ignore(c => c.ProbationEndsOn);
         contract.Property(c => c.Version).IsConcurrencyToken();
         contract.HasIndex(c => new { c.TenantId, c.CompanyCode, c.EmployeeNumber, c.Sequence }).IsUnique();
+    }
+}
+
+public sealed class AttendanceRecordConfiguration : IEntityTypeConfiguration<AttendanceRecord>
+{
+    public void Configure(EntityTypeBuilder<AttendanceRecord> record)
+    {
+        record.ToTable("attendance_records");
+        record.Property(r => r.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        record.Property(r => r.EmployeeNumber).HasMaxLength(Employee.NumberMaxLength);
+        record.Property(r => r.DaysWorked).HasPrecision(5, 1);
+        record.Property(r => r.AbsenceDays).HasPrecision(5, 1);
+        record.Property(r => r.OvertimeHours).HasPrecision(6, 2);
+        record.Property(r => r.Note).HasMaxLength(AttendanceRecord.NoteMaxLength);
+        record.Property(r => r.Version).IsConcurrencyToken();
+        record.HasIndex(r => new { r.TenantId, r.CompanyCode, r.Year, r.Month, r.EmployeeNumber }).IsUnique();
+    }
+}
+
+public sealed class AttendancePeriodConfiguration : IEntityTypeConfiguration<AttendancePeriod>
+{
+    public void Configure(EntityTypeBuilder<AttendancePeriod> period)
+    {
+        period.ToTable("attendance_periods");
+        period.Property(p => p.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        period.Property(p => p.ClosedBy).HasMaxLength(Employee.UserIdMaxLength);
+        period.Property(p => p.Version).IsConcurrencyToken();
+        period.HasIndex(p => new { p.TenantId, p.CompanyCode, p.Year, p.Month }).IsUnique();
     }
 }
 

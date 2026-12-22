@@ -4,7 +4,7 @@ Human resources for the ModularBlazor ERP: a company's employees, their departme
 holds pay: salaries live in `ModularBlazor.Module.ERP.Payroll`, so people who manage leave cannot reach them. See `erp-architecture-plan.md`
 (phase 5, slices H1 to H4).
 
-**Status (H3):** employees (H1), contracts (H2) and leave (H3) are done. Attendance totals (H4) come next.
+**Status (H4):** employees (H1), contracts (H2), leave (H3) and attendance totals (H4) are done. HR is complete; Payroll (`ModularBlazor.Module.ERP.Payroll`) is next.
 
 ## Layout
 
@@ -83,9 +83,26 @@ sequence, type code, whether it is paid, from, to, half day, days, status and ve
 **Screens:** `/erp-hr/leave` (balances, requests with their actions, the approval queue, and a `MudTailTaskCalendar` of who is away) and `/erp-hr/leave-setup` (days off, holidays,
 types with their lines). The tables are plain tables; MudTail has no list component with row actions.
 
+## Attendance totals (H4)
+
+Per employee and month: days worked, days absent (whole or half; together not more than the month has), minutes late, overtime hours (quarters of an hour) and a note.
+It holds **totals, not clock times**: no punches or shifts. The employees listed for a month are those at work at some time in it (hired by its last day, not left before its first).
+Days of approved **unpaid leave** are never typed: they are counted from the leave requests (approved, of a type that is not paid, working days inside the month, a half day is 0.5) and shown beside the totals.
+
+- **Entering:** `PUT /api/erp-hr/attendance/{company}/{year}/{month}/{employee}` with the version (none for a first entry). **Import:** `POST .../import` replaces the totals of up to 2000
+  employees all or nothing; a bad line refuses the whole import and names the line. The screen's paste box turns lines copied from Excel (tabs or commas) into this call; there is **no
+  upload of an `.xlsx` file** yet.
+- **Closing:** `POST .../close` after the month's last day. The month is locked (entering and importing are refused with a 409) and, for each employee with totals or unpaid leave,
+  `erp-hr.attendance-closed.v1` is published: company, employee, year, month, days worked, days absent, late minutes, overtime hours, unpaid leave days and a `revision`.
+  `POST .../reopen` unlocks it; closing again sends the totals again with a higher revision, which Payroll must treat as replacing the earlier ones.
+- Permissions: `erp-hr.attendance.read`, `.write` (enter, import) and `.close` (close, reopen), the last two blocked while acting as another user. Not limited to a unit.
+- `GET /api/erp-hr/attendance/{company}/{year}/{month}` returns the month with its rows and whether it is closed.
+
+**Screen** `/erp-hr/attendance`: a plain table with an input per total (MudTail has no editable grid for this), Save per row, the paste box, and Close or Reopen.
+
 ## Not yet tried
 
-The screens have not been run in a browser, and the Organization link has been tested with a fake Organization only. The leave permissions are tenant-wide: nothing yet
+The screens have not been run in a browser, no real Excel file has been pasted, and the Organization link has been tested with a fake Organization only. The leave permissions are tenant-wide: nothing yet
 limits a user to their own leave or an approver to their own department, so anyone with `erp-hr.leave.approve` decides for every employee of the tenant (except their own).
 
 ## Run and test
