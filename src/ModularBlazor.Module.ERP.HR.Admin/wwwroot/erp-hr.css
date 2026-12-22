@@ -1,0 +1,17 @@
+/* ModularBlazor.Module.ERP.HR.Admin: layout around MudTail's components. Colours come from the --mud-palette-* tokens of UI.MudTail.
+   Right-to-left ready: logical properties only (block/inline, start/end), never left/right, so Arabic mirrors by itself. */
+.hr-page { padding-block: 8px 32px; }
+.hr-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-block-end: 16px; }
+.hr-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.hr-inline { margin: 0; min-inline-size: 220px; }
+.hr-muted { color: var(--mud-palette-text-secondary); }
+.hr-error { color: var(--mud-palette-error); }
+.hr-card { padding: 20px; margin-block-end: 16px; border-radius: var(--mud-default-borderradius, 8px); }
+.hr-card h2 { margin-block: 0 12px; margin-inline: 0; }
+.hr-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 16px; }
+.hr-row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; grid-column: 1 / -1; }
+.hr-pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: flex-end; margin-block-start: 12px; }
+.hr-field { display: flex; flex-direction: column; gap: 4px; }
+.hr-field .mud-input-slot { border-block-end: 1px solid var(--mud-palette-lines-inputs); padding-block: 6px; }
+.hr-check { flex-direction: row; align-items: center; gap: 8px; }
+.hr-status { margin-block-start: 16px; padding-block-start: 12px; border-block-start: 1px solid var(--mud-palette-lines-default); }
