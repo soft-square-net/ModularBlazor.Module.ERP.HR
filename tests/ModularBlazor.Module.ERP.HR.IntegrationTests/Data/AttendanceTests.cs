@@ -114,6 +114,19 @@ public sealed class AttendanceTests(PostgreSqlDatabase database) : IClassFixture
     }
 
     [Fact]
+    public async Task ARowThatIsNotSavedYetSaysSoInsteadOfBlamingSomeoneElse()
+    {
+        await SeedAsync("a-nv");
+        await using var context = database.For("a-nv");
+        var f = new Fixture(context);
+
+        var result = await f.SaveRowAsync("e-001", 0, Totals()); // a new row is saved without a version
+
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.Errors.Single().ShouldContain("no version");
+    }
+
+    [Fact]
     public async Task TotalsAreEnteredThenChangedWithTheVersion()
     {
         await SeedAsync("a2");

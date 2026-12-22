@@ -111,7 +111,7 @@ public sealed class SaveAttendanceHandler(
         var record = await records.FirstOrDefaultAsync(new AttendanceOfEmployeeSpec(company, command.Year, command.Month, number), ct);
         if (record is null)
         {
-            if (command.Version is not null) return Result<AttendanceRowDto>.Conflict(Stale.Message("The attendance"));
+            if (command.Version is not null) return Result<AttendanceRowDto>.Conflict(Stale.NotSaved("The attendance"));
             record = await records.AddAsync(AttendanceRecord.Create(company, number, command.Year, command.Month, command.Input.ToDetails()), ct);
         }
         else
