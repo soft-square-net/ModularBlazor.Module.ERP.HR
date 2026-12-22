@@ -1,0 +1,281 @@
+@page "/erp-hr/leave-setup"
+@inherits HRPageBase
+@using System.Globalization
+@using System.Net.Http.Json
+
+@* Leave setup of a company: the leave types and what each earns by years of service, the weekly days off, and public holidays. *@
+
+<PageHeader Title="@L["Leave setup"]" />
+
+<div class="mud-container hr-page">
+  <header class="hr-header">
+    <label class="hr-field">@L["Company"]
+      <select id="hr-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompanyAsync" disabled="@Busy">
+        @foreach (var c in _companies)
+        {
+          <option value="@c.Code">@($"{c.Code} - {Name(c.NameEn, c.NameAr)}")</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 hr-error" role="alert">@Error</p>
+  }
+
+  <section class="mud-paper mud-elevation-2 hr-card" id="hr-s-days-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Weekly days off"]</h2>
+    <form class="hr-actions" id="hr-s-days-form" @onsubmit="SaveDaysAsync" @onsubmit:preventDefault>
+      @foreach (var day in WeekDays)
+      {
+        <label class="hr-field hr-check"><input type="checkbox" class="hr-s-day" id="@($"hr-s-day-{(int)day}")" checked="@_daysOff.Contains((int)day)" @onchange="e => ToggleDay((int)day, (bool)(e.Value ?? false))" />@DayName(day)</label>
+      }
+      <button type="submit" id="hr-s-days-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _company.Length == 0)">@L["Save"]</button>
+    </form>
+  </section>
+
+  <section class="mud-paper mud-elevation-2 hr-card" id="hr-s-holidays-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Public holidays"]</h2>
+    <form class="hr-actions" @onsubmit="LoadHolidaysAsync" @onsubmit:preventDefault>
+      <label class="hr-field">@L["Year"]<input id="hr-s-year" type="number" min="2000" max="2200" class="mud-input-slot" dir="ltr" @bind="_year" /></label>
+      <button type="submit" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@Busy">@L["Show"]</button>
+    </form>
+    @if (_holidays.Count == 0)
+    {
+      <p class="mud-typography mud-typography-body2 hr-muted" id="hr-s-no-holidays">@L["No holidays in this year."]</p>
+    }
+    else
+    {
+      <table class="hr-table" id="hr-s-holidays">
+        <thead><tr><th>@L["Date"]</th><th>@L["Name"]</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var h in _holidays)
+          {
+            <tr data-date="@Day(h.Date)">
+              <td><bdi dir="ltr">@Day(h.Date)</bdi></td><td>@Name(h.NameEn, h.NameAr)</td>
+              <td class="hr-row-actions-cell"><button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small hr-s-remove" @onclick="() => RemoveHolidayAsync(h)" disabled="@Busy">@L["Remove"]</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    <form class="hr-form hr-status" id="hr-s-holiday-form" @onsubmit="AddHolidayAsync" @onsubmit:preventDefault>
+      <label class="hr-field">@L["Date"]<input id="hr-s-h-date" type="date" class="mud-input-slot" dir="ltr" required @bind="_holidayDate" /></label>
+      <label class="hr-field">@L["Name in English"]<input id="hr-s-h-en" class="mud-input-slot" dir="auto" maxlength="200" @bind="_holidayEn" /></label>
+      <label class="hr-field">@L["Name in Arabic"]<input id="hr-s-h-ar" class="mud-input-slot" dir="auto" maxlength="200" @bind="_holidayAr" /></label>
+      <div class="hr-row-actions">
+        <button type="submit" id="hr-s-h-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@(Busy || _company.Length == 0)">@L["Add holiday"]</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="mud-paper mud-elevation-2 hr-card" id="hr-s-types-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Leave types"]</h2>
+    @if (_types.Count == 0)
+    {
+      <p class="mud-typography mud-typography-body2 hr-muted" id="hr-s-no-types">@L["No leave types yet."]</p>
+    }
+    else
+    {
+      @* A plain table: MudTail has no list component with row actions. *@
+      <table class="hr-table" id="hr-s-types">
+        <thead><tr><th>@L["Code"]</th><th>@L["Name"]</th><th>@L["Paid"]</th><th>@L["Balance"]</th><th>@L["Carry-over"]</th><th>@L["Status"]</th><th></th></tr></thead>
+        <tbody>
+          @foreach (var t in _types)
+          {
+            <tr data-code="@t.Code">
+              <td>@t.Code</td><td>@Name(t.NameEn, t.NameAr)</td>
+              <td>@(t.IsPaid ? L["Yes"] : L["No"])</td>
+              <td>@(t.HasBalance ? string.Join(" / ", t.Tiers.Select(x => $"{x.FromYearsOfService}y: {x.DaysPerYear:0.#}")) : L["No limit"].Value)</td>
+              <td>@t.MaxCarryOver.ToString("0.#", CultureInfo.InvariantCulture)</td>
+              <td>@(t.IsActive ? L["Active"] : L["Inactive"])</td>
+              <td class="hr-row-actions-cell"><button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small hr-s-edit" @onclick="() => EditType(t)" disabled="@Busy">@L["Edit"]</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (_type is { } f)
+    {
+      <form class="hr-form hr-status" id="hr-s-type-form" @onsubmit="SaveTypeAsync" @onsubmit:preventDefault>
+        @if (f.Version is null)
+        {
+          <label class="hr-field">@L["Code"]<input id="hr-s-t-code" class="mud-input-slot" dir="ltr" required maxlength="20" @bind="f.Code" /></label>
+        }
+        <label class="hr-field">@L["Name in English"]<input id="hr-s-t-en" class="mud-input-slot" dir="auto" maxlength="200" @bind="f.NameEn" /></label>
+        <label class="hr-field">@L["Name in Arabic"]<input id="hr-s-t-ar" class="mud-input-slot" dir="auto" maxlength="200" @bind="f.NameAr" /></label>
+        <label class="hr-field hr-check"><input id="hr-s-t-paid" type="checkbox" @bind="f.IsPaid" />@L["Paid"]</label>
+        <label class="hr-field hr-check"><input id="hr-s-t-balance" type="checkbox" @bind="f.HasBalance" />@L["Has a yearly balance"]</label>
+        @if (f.HasBalance)
+        {
+          <label class="hr-field">@L["Carry-over (days)"]<input id="hr-s-t-carry" type="number" min="0" max="366" step="0.5" class="mud-input-slot" dir="ltr" @bind="f.MaxCarryOver" /></label>
+          <fieldset class="hr-contracts">
+            <legend>@L["Days a year by years of service"]</legend>
+            @for (var i = 0; i < f.Tiers.Count; i++)
+            {
+              var tier = f.Tiers[i];
+              <div class="hr-actions hr-s-tier">
+                <label class="hr-field">@L["From year of service"]<input type="number" min="0" max="60" class="mud-input-slot hr-s-tier-from" dir="ltr" @bind="tier.FromYearsOfService" /></label>
+                <label class="hr-field">@L["Days a year"]<input type="number" min="0.5" max="366" step="0.5" class="mud-input-slot hr-s-tier-days" dir="ltr" @bind="tier.DaysPerYear" /></label>
+                <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small hr-s-tier-remove" @onclick="() => f.Tiers.Remove(tier)">@L["Remove"]</button>
+              </div>
+            }
+            <button type="button" id="hr-s-tier-add" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="() => f.Tiers.Add(new TierForm { FromYearsOfService = f.Tiers.Count == 0 ? 0 : f.Tiers.Max(x => x.FromYearsOfService) + 1, DaysPerYear = 21 })">@L["Add a line"]</button>
+          </fieldset>
+        }
+        @if (f.Version is not null)
+        {
+          <label class="hr-field hr-check"><input id="hr-s-t-active" type="checkbox" @bind="f.IsActive" />@L["Active"]</label>
+        }
+        <div class="hr-row-actions">
+          <button type="submit" id="hr-s-t-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _type = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    }
+    else
+    {
+      <button type="button" id="hr-s-t-new" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="NewType" disabled="@(Busy || _company.Length == 0)">@L["New leave type"]</button>
+    }
+  </section>
+</div>
+
+@code {
+  private sealed record Company(string Code, string NameEn, string NameAr);
+
+  private sealed class TierForm
+  {
+    public int FromYearsOfService { get; set; }
+    public decimal DaysPerYear { get; set; }
+  }
+
+  private sealed class TypeForm
+  {
+    public int? Version { get; init; }
+    public string Code { get; set; } = "";
+    public string NameEn { get; set; } = "";
+    public string NameAr { get; set; } = "";
+    public bool IsPaid { get; set; } = true;
+    public bool HasBalance { get; set; } = true;
+    public decimal MaxCarryOver { get; set; }
+    public bool IsActive { get; set; } = true;
+    public List<TierForm> Tiers { get; set; } = [];
+  }
+
+  private static readonly DayOfWeek[] WeekDays =
+    [DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday];
+
+  private List<Company> _companies = [];
+  private List<LeaveTypeDto> _types = [];
+  private List<HolidayDto> _holidays = [];
+  private HashSet<int> _daysOff = [5];
+  private int _settingsVersion;
+  private TypeForm? _type;
+  private string _company = "";
+  private int _year = DateTime.Today.Year;
+  private DateOnly? _holidayDate;
+  private string? _holidayEn;
+  private string? _holidayAr;
+
+  private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+  private static string DayName(DayOfWeek day) =>
+    CultureInfo.CurrentUICulture.DateTimeFormat.GetDayName(day);
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = await HttpClients.CreateClient(HttpClientNames.WebApi).GetFromJsonAsync<List<Company>>("api/erp-masterdata/companies") ?? [];
+      _company = _companies.FirstOrDefault()?.Code ?? "";
+    });
+    await LoadAsync();
+  }
+
+  private async Task LoadAsync()
+  {
+    if (_company.Length == 0) return;
+    await RunAsync(async () =>
+    {
+      _types = [.. await Api.ListLeaveTypesAsync(_company)];
+      var settings = await Api.GetLeaveSettingsAsync(_company);
+      _daysOff = [.. settings.DaysOff];
+      _settingsVersion = settings.Version;
+      _holidays = [.. await Api.ListHolidaysAsync(_company, _year)];
+    });
+  }
+
+  private async Task ChooseCompanyAsync(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    _type = null;
+    await LoadAsync();
+  }
+
+  private void ToggleDay(int day, bool on)
+  {
+    if (on) _daysOff.Add(day); else _daysOff.Remove(day);
+  }
+
+  private async Task SaveDaysAsync() => await RunAsync(async () =>
+  {
+    var saved = await Api.UpdateLeaveSettingsAsync(_company, new SettingsEdit { Version = _settingsVersion, DaysOff = [.. _daysOff.Order()] });
+    _daysOff = [.. saved.DaysOff];
+    _settingsVersion = saved.Version;
+    await MudTail.ToastAsync(L["Saved."], "success");
+  });
+
+  private async Task LoadHolidaysAsync() => await RunAsync(async () => _holidays = [.. await Api.ListHolidaysAsync(_company, _year)]);
+
+  private async Task AddHolidayAsync()
+  {
+    if (_holidayDate is not { } date) return;
+    await RunAsync(async () =>
+    {
+      await Api.AddHolidayAsync(_company, new NewHoliday { Date = date, NameEn = _holidayEn, NameAr = _holidayAr });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _holidayDate = null;
+      _holidayEn = _holidayAr = null;
+      _year = date.Year;
+      _holidays = [.. await Api.ListHolidaysAsync(_company, _year)];
+    });
+  }
+
+  private async Task RemoveHolidayAsync(HolidayDto h) => await RunAsync(async () =>
+  {
+    await Api.RemoveHolidayAsync(_company, h.Date);
+    await MudTail.ToastAsync(L["Saved."], "success");
+    _holidays = [.. await Api.ListHolidaysAsync(_company, _year)];
+  });
+
+  private void NewType() => _type = new TypeForm { Tiers = [new TierForm { FromYearsOfService = 0, DaysPerYear = 21 }] };
+
+  private void EditType(LeaveTypeDto t) => _type = new TypeForm
+  {
+    Version = t.Version, Code = t.Code, NameEn = t.NameEn, NameAr = t.NameAr, IsPaid = t.IsPaid, HasBalance = t.HasBalance, MaxCarryOver = t.MaxCarryOver,
+    IsActive = t.IsActive, Tiers = [.. t.Tiers.Select(x => new TierForm { FromYearsOfService = x.FromYearsOfService, DaysPerYear = x.DaysPerYear })],
+  };
+
+  private async Task SaveTypeAsync()
+  {
+    if (_type is not { } f) return;
+    var input = new LeaveTypeInput
+    {
+      NameEn = f.NameEn, NameAr = f.NameAr, IsPaid = f.IsPaid, HasBalance = f.HasBalance, MaxCarryOver = f.HasBalance ? f.MaxCarryOver : 0,
+      Tiers = f.HasBalance ? [.. f.Tiers.Select(x => new LeaveTierDto { FromYearsOfService = x.FromYearsOfService, DaysPerYear = x.DaysPerYear })] : [],
+    };
+    await RunAsync(async () =>
+    {
+      if (f.Version is int version)
+        await Api.UpdateLeaveTypeAsync(_company, f.Code, new LeaveTypeEdit { Version = version, Input = input, IsActive = f.IsActive });
+      else
+        await Api.CreateLeaveTypeAsync(_company, new NewLeaveType { Code = f.Code, Input = input });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _type = null;
+      _types = [.. await Api.ListLeaveTypesAsync(_company)];
+    });
+  }
+}

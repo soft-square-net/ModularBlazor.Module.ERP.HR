@@ -18,6 +18,9 @@ public static class HREvents
     /// <summary>Published whenever a contract is created, changed or terminated (see <see cref="Contracts.ContractChanged"/>).</summary>
     public const string ContractChanged = "erp-hr.contract-changed.v1";
 
+    /// <summary>Published when a leave request is submitted, approved, rejected or cancelled (see <see cref="Leave.LeaveChanged"/>). Attendance and Payroll read it.</summary>
+    public const string LeaveChanged = "erp-hr.leave-changed.v1";
+
     /// <summary>The patterns this module handles (the manifest's <c>Subscriptions</c>).</summary>
     public static IReadOnlyList<string> Subscriptions { get; } = [CompanyChanged, UnitMoved];
 }

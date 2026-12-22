@@ -1,0 +1,370 @@
+@page "/erp-hr/leave"
+@inherits HRPageBase
+@using System.Globalization
+@using System.Net.Http.Json
+
+@* Leave: an employee's balances and requests, the queue waiting for approval, and a calendar of who is away. *@
+
+<PageHeader Title="@L["Leave"]" />
+
+<div class="mud-container hr-page">
+  <header class="hr-header">
+    <label class="hr-field">@L["Company"]
+      <select id="hr-company" class="mud-input-slot" value="@_company" @onchange="ChooseCompanyAsync" disabled="@Busy">
+        @foreach (var c in _companies)
+        {
+          <option value="@c.Code">@($"{c.Code} - {Name(c.NameEn, c.NameAr)}")</option>
+        }
+      </select>
+    </label>
+    <form class="hr-actions" @onsubmit="LoadEmployeeAsync" @onsubmit:preventDefault>
+      <label class="hr-field hr-inline">@L["Employee number"]<input id="hr-l-employee" class="mud-input-slot" dir="ltr" maxlength="20" @bind="_employee" /></label>
+      <label class="hr-field">@L["Year"]<input id="hr-l-year" type="number" min="2000" max="2200" class="mud-input-slot" dir="ltr" @bind="_year" /></label>
+      <button type="submit" id="hr-l-load" class="mud-button-root mud-button-outlined mud-button-primary mud-button-medium" disabled="@(Busy || _employee.Trim().Length == 0)">@L["Show leave"]</button>
+    </form>
+  </header>
+
+  @if (Error is not null)
+  {
+    <p class="mud-typography mud-typography-body2 hr-error" role="alert">@Error</p>
+  }
+
+  @if (_loaded.Length > 0)
+  {
+    <section class="mud-paper mud-elevation-2 hr-card" id="hr-l-employee-card">
+      <h2 class="mud-typography mud-typography-h6">@L["Leave of {0}", _loaded]</h2>
+
+      @* Balances and requests are plain tables: MudTail has no list component with row actions. *@
+      <table class="hr-table" id="hr-l-balances">
+        <thead>
+          <tr><th>@L["Leave type"]</th><th>@L["Carried over"]</th><th>@L["Earned"]</th><th>@L["Taken"]</th><th>@L["Waiting"]</th><th>@L["Remaining"]</th></tr>
+        </thead>
+        <tbody>
+          @foreach (var b in _balances)
+          {
+            <tr data-type="@b.LeaveTypeCode">
+              <td>@Name(b.NameEn, b.NameAr)</td><td>@Days(b.CarriedOver)</td><td>@Days(b.Accrued)</td><td>@Days(b.Taken)</td><td>@Days(b.Pending)</td><td><strong>@Days(b.Remaining)</strong></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (_balances.Count == 0)
+      {
+        <p class="mud-typography mud-typography-body2 hr-muted" id="hr-l-no-balances">@L["No leave type with a balance is set up."]</p>
+      }
+
+      <h3 class="mud-typography mud-typography-subtitle1">@L["Requests"]</h3>
+      @if (_requests.Count == 0)
+      {
+        <p class="mud-typography mud-typography-body2 hr-muted" id="hr-l-no-requests">@L["No leave requests yet."]</p>
+      }
+      else
+      {
+        <table class="hr-table" id="hr-l-requests">
+          <thead>
+            <tr><th>@L["Leave type"]</th><th>@L["From"]</th><th>@L["To"]</th><th>@L["Days"]</th><th>@L["Status"]</th><th>@L["Note"]</th><th></th></tr>
+          </thead>
+          <tbody>
+            @foreach (var r in _requests)
+            {
+              <tr data-sequence="@r.Sequence">
+                <td>@TypeName(r.LeaveTypeCode)</td>
+                <td><bdi dir="ltr">@Day(r.From)</bdi></td>
+                <td><bdi dir="ltr">@Day(r.To)</bdi></td>
+                <td>@Days(r.Days)@(r.HalfDay ? " (" + L["half day"] + ")" : "")</td>
+                <td>@StatusText(r.Status)</td>
+                <td>@r.DecisionNote</td>
+                <td class="hr-row-actions-cell">
+                  @if (r.Status == "draft")
+                  {
+                    <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small hr-l-edit" @onclick="() => EditRequest(r)" disabled="@Busy">@L["Edit"]</button>
+                    <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small hr-l-submit" @onclick="() => SubmitAsync(r)" disabled="@Busy">@L["Submit"]</button>
+                  }
+                  @if (r.Status is "draft" or "submitted" or "approved")
+                  {
+                    <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small hr-l-cancel" @onclick="() => CancelAsync(r)" disabled="@Busy">@L["Cancel request"]</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (_form is { } f)
+      {
+        <form class="hr-form hr-status" id="hr-l-form" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+          <label class="hr-field">@L["Leave type"]
+            <select id="hr-l-type" class="mud-input-slot" @bind="f.LeaveTypeCode">
+              @foreach (var t in _types.Where(t => t.IsActive))
+              {
+                <option value="@t.Code">@Name(t.NameEn, t.NameAr)</option>
+              }
+            </select>
+          </label>
+          <label class="hr-field">@L["From"]<input id="hr-l-from" type="date" class="mud-input-slot" dir="ltr" required @bind="f.From" /></label>
+          <label class="hr-field">@L["To"]<input id="hr-l-to" type="date" class="mud-input-slot" dir="ltr" required @bind="f.To" /></label>
+          <label class="hr-field hr-check"><input id="hr-l-half" type="checkbox" @bind="f.HalfDay" />@L["Half day"]</label>
+          <label class="hr-field">@L["Reason"]<input id="hr-l-reason" class="mud-input-slot" dir="auto" maxlength="500" @bind="f.Reason" /></label>
+          <div class="hr-row-actions">
+            <button type="submit" id="hr-l-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Save request"]</button>
+            <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _form = null">@L["Cancel"]</button>
+          </div>
+        </form>
+      }
+      else
+      {
+        <button type="button" id="hr-l-new" class="mud-button-root mud-button-outlined mud-button-primary mud-button-small" @onclick="NewRequest" disabled="@Busy">@L["New request"]</button>
+      }
+    </section>
+  }
+
+  <section class="mud-paper mud-elevation-1 hr-card" id="hr-l-pending-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Waiting for approval"]</h2>
+    @if (_pending.Count == 0)
+    {
+      <p class="mud-typography mud-typography-body2 hr-muted" id="hr-l-no-pending">@L["Nothing is waiting for approval."]</p>
+    }
+    else
+    {
+      <table class="hr-table" id="hr-l-pending">
+        <thead>
+          <tr><th>@L["Employee"]</th><th>@L["Leave type"]</th><th>@L["From"]</th><th>@L["To"]</th><th>@L["Days"]</th><th></th></tr>
+        </thead>
+        <tbody>
+          @foreach (var p in _pending)
+          {
+            <tr data-employee="@p.EmployeeNumber" data-sequence="@p.Sequence">
+              <td>@p.EmployeeNumber - @Name(p.EmployeeNameEn, p.EmployeeNameAr)</td>
+              <td>@TypeName(p.LeaveTypeCode)</td>
+              <td><bdi dir="ltr">@Day(p.From)</bdi></td>
+              <td><bdi dir="ltr">@Day(p.To)</bdi></td>
+              <td>@Days(p.Days)</td>
+              <td class="hr-row-actions-cell">
+                <button type="button" class="mud-button-root mud-button-text mud-button-primary mud-button-small hr-l-approve" @onclick="() => ApproveAsync(p)" disabled="@Busy">@L["Approve"]</button>
+                <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-small hr-l-reject" @onclick="() => StartRejecting(p)" disabled="@Busy">@L["Reject"]</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (_rejecting is { } rejecting)
+    {
+      <form class="hr-form hr-status" id="hr-l-reject-form" @onsubmit="RejectAsync" @onsubmit:preventDefault>
+        <label class="hr-field">@L["Why is leave {0} of {1} rejected?", rejecting.Sequence, rejecting.EmployeeNumber]<input id="hr-l-reject-note" class="mud-input-slot" dir="auto" required maxlength="500" @bind="_rejectNote" /></label>
+        <div class="hr-row-actions">
+          <button type="submit" id="hr-l-reject-save" class="mud-button-root mud-button-filled mud-button-primary mud-button-medium" disabled="@Busy">@L["Reject"]</button>
+          <button type="button" class="mud-button-root mud-button-text mud-button-surface mud-button-medium" @onclick="() => _rejecting = null">@L["Cancel"]</button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <section class="mud-paper mud-elevation-1 hr-card" id="hr-l-calendar-card">
+    <h2 class="mud-typography mud-typography-h6">@L["Who is away"]</h2>
+    <MudTailTaskCalendar Items="_calendarItems" ShowShifts="false" ShowTasks="true" View="TaskCalendarView.Month" FirstDay="DayOfWeek.Sunday"
+                         Locale="@Culture" Dir="@Direction" OnNavigate="NavigateAsync" />
+  </section>
+</div>
+
+@code {
+  private sealed record Company(string Code, string NameEn, string NameAr);
+
+  private sealed class RequestForm
+  {
+    public int? Sequence { get; init; }
+    public int Version { get; init; }
+    public string LeaveTypeCode { get; set; } = "";
+    public DateOnly? From { get; set; }
+    public DateOnly? To { get; set; }
+    public bool HalfDay { get; set; }
+    public string? Reason { get; set; }
+  }
+
+  private List<Company> _companies = [];
+  private List<LeaveTypeDto> _types = [];
+  private List<LeaveBalanceDto> _balances = [];
+  private List<LeaveRequestDto> _requests = [];
+  private List<LeaveEntryDto> _pending = [];
+  private List<CalendarItem> _calendarItems = [];
+  private RequestForm? _form;
+  private LeaveEntryDto? _rejecting;
+  private string? _rejectNote;
+  private string _company = "";
+  private string _employee = "";
+  private string _loaded = "";
+  private int _year = DateTime.Today.Year;
+  private TaskCalendarRange? _range;
+
+  private static string Culture => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+  private static string Direction => Culture == "ar" ? "rtl" : "ltr";
+
+  private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+  private static string Days(decimal days) => days.ToString("0.#", CultureInfo.InvariantCulture);
+
+  private string TypeName(string code) => _types.FirstOrDefault(t => t.Code == code) is { } t ? Name(t.NameEn, t.NameAr) : code;
+
+  private string StatusText(string status) => status switch
+  {
+    "submitted" => L["Submitted"].Value,
+    "approved" => L["Approved"].Value,
+    "rejected" => L["Rejected"].Value,
+    "cancelled" => L["Cancelled"].Value,
+    _ => L["Draft"].Value
+  };
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    if (!firstRender) return;
+    await RunAsync(async () =>
+    {
+      _companies = await HttpClients.CreateClient(HttpClientNames.WebApi).GetFromJsonAsync<List<Company>>("api/erp-masterdata/companies") ?? [];
+      _company = _companies.FirstOrDefault()?.Code ?? "";
+    });
+    await LoadCompanyAsync();
+  }
+
+  private async Task LoadCompanyAsync()
+  {
+    if (_company.Length == 0) return;
+    await RunAsync(async () =>
+    {
+      _types = [.. await Api.ListLeaveTypesAsync(_company)];
+      _pending = [.. await Api.ListPendingLeaveAsync(_company)];
+    });
+    await LoadCalendarAsync();
+  }
+
+  private async Task ChooseCompanyAsync(ChangeEventArgs e)
+  {
+    _company = e.Value?.ToString() ?? "";
+    _loaded = "";
+    _form = null;
+    _rejecting = null;
+    await LoadCompanyAsync();
+  }
+
+  private async Task LoadEmployeeAsync()
+  {
+    var number = _employee.Trim().ToUpperInvariant();
+    if (number.Length == 0) return;
+    _form = null;
+    await RunAsync(async () =>
+    {
+      _balances = [.. await Api.LeaveBalancesAsync(_company, number, _year)];
+      _requests = [.. await Api.ListLeaveRequestsAsync(_company, number)];
+      _loaded = number;
+    });
+  }
+
+  // After a change: the employee's own tables, the approval queue and the calendar.
+  private async Task RefreshAsync()
+  {
+    if (_loaded.Length > 0)
+    {
+      _balances = [.. await Api.LeaveBalancesAsync(_company, _loaded, _year)];
+      _requests = [.. await Api.ListLeaveRequestsAsync(_company, _loaded)];
+    }
+    _pending = [.. await Api.ListPendingLeaveAsync(_company)];
+    await FillCalendarAsync();
+  }
+
+  private async Task NavigateAsync(TaskCalendarRange range)
+  {
+    _range = range;
+    await LoadCalendarAsync();
+  }
+
+  private async Task LoadCalendarAsync()
+  {
+    if (_company.Length == 0) return;
+    var from = _range?.From ?? new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1).AddDays(-7);
+    var to = _range?.To ?? from.AddDays(45);
+    _range ??= new TaskCalendarRange(TaskCalendarView.Month, DateOnly.FromDateTime(DateTime.Today), from, to);
+    await RunAsync(FillCalendarAsync);
+  }
+
+  private async Task FillCalendarAsync()
+  {
+    if (_range is not { } range) return;
+    var entries = await Api.LeaveCalendarAsync(_company, range.From, range.To);
+    _calendarItems =
+    [
+      .. entries.Select(e => (CalendarItem)new CalendarTask
+      {
+        Id = $"{e.EmployeeNumber}-{e.Sequence}",
+        Title = $"{Name(e.EmployeeNameEn, e.EmployeeNameAr)} - {TypeName(e.LeaveTypeCode)}",
+        Start = e.From.ToDateTime(TimeOnly.MinValue),
+        End = e.To.ToDateTime(TimeOnly.MinValue),
+        AllDay = true,
+        Assignee = e.EmployeeNumber,
+        Tone = e.Status == "approved" ? "approved" : "submitted",
+      })
+    ];
+  }
+
+  private void NewRequest() => _form = new RequestForm { LeaveTypeCode = _types.FirstOrDefault(t => t.IsActive)?.Code ?? "" };
+
+  private void EditRequest(LeaveRequestDto r) => _form = new RequestForm
+  {
+    Sequence = r.Sequence, Version = r.Version, LeaveTypeCode = r.LeaveTypeCode, From = r.From, To = r.To, HalfDay = r.HalfDay, Reason = r.Reason,
+  };
+
+  private async Task SaveAsync()
+  {
+    if (_form is not { } f || _loaded.Length == 0) return;
+    var input = new LeaveInput { LeaveTypeCode = f.LeaveTypeCode, From = f.From, To = f.To, HalfDay = f.HalfDay, Reason = f.Reason };
+    await RunAsync(async () =>
+    {
+      if (f.Sequence is int sequence)
+        await Api.UpdateLeaveRequestAsync(_company, _loaded, sequence, new LeaveRequestEdit { Version = f.Version, Input = input });
+      else
+        await Api.CreateLeaveRequestAsync(_company, _loaded, new NewLeaveRequest { Input = input });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _form = null;
+      await RefreshAsync();
+    });
+  }
+
+  private async Task SubmitAsync(LeaveRequestDto r) => await RunAsync(async () =>
+  {
+    await Api.SubmitLeaveRequestAsync(_company, r.EmployeeNumber, r.Sequence, new VersionOnly { Version = r.Version });
+    await MudTail.ToastAsync(L["Submitted for approval."], "success");
+    await RefreshAsync();
+  });
+
+  private async Task CancelAsync(LeaveRequestDto r) => await RunAsync(async () =>
+  {
+    await Api.CancelLeaveRequestAsync(_company, r.EmployeeNumber, r.Sequence, new VersionOnly { Version = r.Version });
+    await MudTail.ToastAsync(L["Saved."], "success");
+    await RefreshAsync();
+  });
+
+  private async Task ApproveAsync(LeaveEntryDto p) => await RunAsync(async () =>
+  {
+    await Api.ApproveLeaveRequestAsync(_company, p.EmployeeNumber, p.Sequence, new Decision { Version = p.Version });
+    await MudTail.ToastAsync(L["Saved."], "success");
+    await RefreshAsync();
+  });
+
+  private void StartRejecting(LeaveEntryDto p)
+  {
+    _rejecting = p;
+    _rejectNote = null;
+  }
+
+  private async Task RejectAsync()
+  {
+    if (_rejecting is not { } p) return;
+    await RunAsync(async () =>
+    {
+      await Api.RejectLeaveRequestAsync(_company, p.EmployeeNumber, p.Sequence, new Decision { Version = p.Version, Note = _rejectNote });
+      await MudTail.ToastAsync(L["Saved."], "success");
+      _rejecting = null;
+      await RefreshAsync();
+    });
+  }
+}

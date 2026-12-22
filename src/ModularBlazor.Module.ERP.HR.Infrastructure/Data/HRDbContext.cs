@@ -5,6 +5,7 @@ using soft.square.net.WebApi.Data;
 using ModularBlazor.Module.ERP.HR.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.HR.Core.ContractAggregate;
 using ModularBlazor.Module.ERP.HR.Core.EmployeeAggregate;
+using ModularBlazor.Module.ERP.HR.Core.LeaveAggregate;
 
 namespace ModularBlazor.Module.ERP.HR.Infrastructure.Data;
 
@@ -24,6 +25,10 @@ public sealed class HRDbContext(DbContextOptions<HRDbContext> options, ITenantCo
     public DbSet<CompanyCopy> Companies => Set<CompanyCopy>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<PublicHoliday> Holidays => Set<PublicHoliday>();
+    public DbSet<LeaveSettings> LeaveSettings => Set<LeaveSettings>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
 
     protected override void ConfigureModel(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());

@@ -19,3 +19,6 @@
 .hr-table { inline-size: 100%; border-collapse: collapse; margin-block-end: 8px; }
 .hr-table th, .hr-table td { text-align: start; padding: 6px 8px; border-block-end: 1px solid var(--mud-palette-lines-default); }
 .hr-row-actions-cell { white-space: nowrap; }
+/* Leave calendar: an approved leave is solid, a submitted one (still to be decided) is muted. */
+.tone-approved { background: var(--mud-palette-success); color: var(--mud-palette-success-text, #fff); }
+.tone-submitted { background: var(--mud-palette-warning); color: var(--mud-palette-warning-text, #000); }

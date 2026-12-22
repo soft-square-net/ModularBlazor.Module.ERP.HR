@@ -6,6 +6,7 @@ using ModularBlazor.Module.ERP.HR.Infrastructure;
 using ModularBlazor.Module.ERP.HR.UseCases;
 using ModularBlazor.Module.ERP.HR.UseCases.Companies;
 using ModularBlazor.Module.ERP.HR.UseCases.Employees;
+using ModularBlazor.Module.ERP.HR.UseCases.Leave;
 
 namespace ModularBlazor.Module.ERP.HR.Web.Configurations;
 
@@ -16,6 +17,7 @@ public static class ServiceConfigs
         services.Configure<HROptions>(settings.GetSection("HR"));
         services.AddInfrastructureServices();
         services.AddScoped<CompanyDirectory>();
+        services.AddScoped<WorkingCalendar>();
         services.TryAddSingleton(TimeProvider.System);
 
         // Integration event handlers, by pattern; the same patterns are the manifest's Subscriptions.

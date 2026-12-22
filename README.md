@@ -4,7 +4,7 @@ Human resources for the ModularBlazor ERP: a company's employees, their departme
 holds pay: salaries live in `ModularBlazor.Module.ERP.Payroll`, so people who manage leave cannot reach them. See `erp-architecture-plan.md`
 (phase 5, slices H1 to H4).
 
-**Status (H2):** employees (H1) and contracts (H2) are done. Leave (H3) and attendance totals (H4) come next.
+**Status (H3):** employees (H1), contracts (H2) and leave (H3) are done. Attendance totals (H4) come next.
 
 ## Layout
 
@@ -54,9 +54,39 @@ terminated or not, version). Payroll reads it.
 
 **Screen:** a Contracts section in the employee form (plain table with Edit and End contract, and a form; MudTail has no list component with row actions).
 
+## Leave (H3)
+
+**Setup** (`/api/erp-hr/leave-setup`, permission `erp-hr.leave.manage` to change, `erp-hr.leave.read` to see):
+
+- **Leave types** per company (annual, sick, unpaid, ...): a code that never changes, names in both languages, paid or not, and either a yearly balance or none.
+  A type with a balance has lines "from N completed years of service, D days a year" (the first line starts at year 0; whole or half days) and a carry-over
+  limit; a type without a balance (unpaid leave) has no limit, no lines and no carry-over. A type is deactivated, not deleted, because requests refer to it.
+- **Weekly days off** per company (up to three; Friday until the company saves its own) and **public holidays** by date (one per date). Neither is counted in a leave.
+
+**Counting.** The entitlement for a year is the line with the most years of service the employee has completed by 31 December of that year. In the year of hire,
+only the months from the hire month on count (a twelfth each, down to a half day). A year's balance is what was carried in, plus what the year earns, minus the
+approved days; the unused days (never below zero, up to the carry-over limit) carry into the next year. Days waiting for approval are shown apart and are reserved:
+what is free to ask for is *remaining minus waiting*.
+
+**Requests** (`/api/erp-hr/leave`): a draft is made, edited, then submitted; it is then approved or rejected (a rejection needs a reason) and an approved leave can still be
+cancelled until the day it begins. A request stays inside one calendar year (make two across New Year), a half day is a single day, and the days are the working days of the
+period, counted when the draft is made and again when it is submitted. On submit the days must fit the free balance of a type with a balance, and may not overlap another
+submitted or approved request of the same employee. A leave lies inside the employment (not before the hire date; not after the last day of someone who left).
+Nobody approves or rejects their own leave: the user whose account is the employee's account is refused.
+`GET /{company}/{employee}`, `GET /{company}/{employee}/balances?year=`, `POST /{company}/{employee}`, `PUT .../{sequence}`, `POST .../{sequence}/submit|cancel|approve|reject`,
+`GET /{company}/pending` (the approval queue), `GET /{company}/calendar?from=&to=` (up to 100 days). Permissions: `erp-hr.leave.read`, `.request` (make, change, submit, cancel),
+`.approve`, `.manage`. Everything except `.read` is blocked while acting as another user.
+
+**Event** `erp-hr.leave-changed.v1` when a request is submitted, approved, rejected or cancelled after it was submitted (a draft is never announced): company, employee,
+sequence, type code, whether it is paid, from, to, half day, days, status and version. Attendance (H4) and Payroll read it.
+
+**Screens:** `/erp-hr/leave` (balances, requests with their actions, the approval queue, and a `MudTailTaskCalendar` of who is away) and `/erp-hr/leave-setup` (days off, holidays,
+types with their lines). The tables are plain tables; MudTail has no list component with row actions.
+
 ## Not yet tried
 
-The screen has not been run in a browser, and the Organization link has been tested with a fake Organization only.
+The screens have not been run in a browser, and the Organization link has been tested with a fake Organization only. The leave permissions are tenant-wide: nothing yet
+limits a user to their own leave or an approver to their own department, so anyone with `erp-hr.leave.approve` decides for every employee of the tenant (except their own).
 
 ## Run and test
 

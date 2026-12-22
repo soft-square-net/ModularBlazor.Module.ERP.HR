@@ -4,6 +4,7 @@ using ModularBlazor.Module.ERP.HR.Core;
 using ModularBlazor.Module.ERP.HR.Core.CompanyAggregate;
 using ModularBlazor.Module.ERP.HR.Core.ContractAggregate;
 using ModularBlazor.Module.ERP.HR.Core.EmployeeAggregate;
+using ModularBlazor.Module.ERP.HR.Core.LeaveAggregate;
 
 namespace ModularBlazor.Module.ERP.HR.Infrastructure.Data.Config;
 
@@ -37,6 +38,75 @@ public sealed class ContractConfiguration : IEntityTypeConfiguration<Contract>
         contract.Ignore(c => c.ProbationEndsOn);
         contract.Property(c => c.Version).IsConcurrencyToken();
         contract.HasIndex(c => new { c.TenantId, c.CompanyCode, c.EmployeeNumber, c.Sequence }).IsUnique();
+    }
+}
+
+public sealed class LeaveTypeConfiguration : IEntityTypeConfiguration<LeaveType>
+{
+    public void Configure(EntityTypeBuilder<LeaveType> type)
+    {
+        type.ToTable("leave_types");
+        type.Property(t => t.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        type.Property(t => t.Code).HasMaxLength(LeaveType.CodeMaxLength);
+        type.Property(t => t.NameEn).HasMaxLength(Rules.NameMaxLength);
+        type.Property(t => t.NameAr).HasMaxLength(Rules.NameMaxLength);
+        type.Property(t => t.MaxCarryOver).HasPrecision(6, 1);
+        type.Property(t => t.Version).IsConcurrencyToken();
+        type.HasIndex(t => new { t.TenantId, t.CompanyCode, t.Code }).IsUnique();
+        type.OwnsMany(t => t.Tiers, tier =>
+        {
+            tier.ToTable("leave_type_tiers");
+            tier.WithOwner().HasForeignKey("LeaveTypeId");
+            tier.Property<int>("Id");
+            tier.HasKey("Id");
+            tier.Property(x => x.DaysPerYear).HasPrecision(6, 1);
+        });
+        type.Navigation(t => t.Tiers).UsePropertyAccessMode(PropertyAccessMode.Field);
+    }
+}
+
+public sealed class PublicHolidayConfiguration : IEntityTypeConfiguration<PublicHoliday>
+{
+    public void Configure(EntityTypeBuilder<PublicHoliday> holiday)
+    {
+        holiday.ToTable("holidays");
+        holiday.Property(h => h.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        holiday.Property(h => h.NameEn).HasMaxLength(Rules.NameMaxLength);
+        holiday.Property(h => h.NameAr).HasMaxLength(Rules.NameMaxLength);
+        holiday.HasIndex(h => new { h.TenantId, h.CompanyCode, h.Date }).IsUnique();
+    }
+}
+
+public sealed class LeaveSettingsConfiguration : IEntityTypeConfiguration<LeaveSettings>
+{
+    public void Configure(EntityTypeBuilder<LeaveSettings> settings)
+    {
+        settings.ToTable("leave_settings");
+        settings.Property(s => s.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        settings.Property(s => s.DaysOffText).HasMaxLength(20);
+        settings.Ignore(s => s.DaysOff);
+        settings.Property(s => s.Version).IsConcurrencyToken();
+        settings.HasIndex(s => new { s.TenantId, s.CompanyCode }).IsUnique();
+    }
+}
+
+public sealed class LeaveRequestConfiguration : IEntityTypeConfiguration<LeaveRequest>
+{
+    public void Configure(EntityTypeBuilder<LeaveRequest> request)
+    {
+        request.ToTable("leave_requests");
+        request.Property(r => r.CompanyCode).HasMaxLength(Rules.CompanyCodeMaxLength);
+        request.Property(r => r.EmployeeNumber).HasMaxLength(Employee.NumberMaxLength);
+        request.Property(r => r.LeaveTypeCode).HasMaxLength(LeaveType.CodeMaxLength);
+        request.Property(r => r.Days).HasPrecision(6, 1);
+        request.Property(r => r.Reason).HasMaxLength(LeaveRequest.ReasonMaxLength);
+        request.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+        request.Property(r => r.DecidedBy).HasMaxLength(Employee.UserIdMaxLength);
+        request.Property(r => r.DecisionNote).HasMaxLength(LeaveRequest.ReasonMaxLength);
+        request.Ignore(r => r.IsLive);
+        request.Property(r => r.Version).IsConcurrencyToken();
+        request.HasIndex(r => new { r.TenantId, r.CompanyCode, r.EmployeeNumber, r.Sequence }).IsUnique();
+        request.HasIndex(r => new { r.TenantId, r.CompanyCode, r.Status, r.From });
     }
 }
 

@@ -75,6 +75,37 @@ public sealed class FakeApi : HttpMessageHandler
         ["/api/erp-hr/contracts/HQ/E-001/2"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "type": "fixed-term", "version": 2 }""",
         ["/api/erp-hr/contracts/HQ/E-001/2/terminate"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "type": "fixed-term", "version": 2 }""",
         ["/api/erp-hr/employees/HQ/E-001"] = """{ "companyCode": "HQ", "number": "E-001", "nameEn": "Mona Adel", "nameAr": "منى عادل", "hireDate": "2027-01-01", "status": "active", "version": 3 }""",
+        ["/api/erp-hr/leave-setup/HQ/types"] = """
+            [ { "companyCode": "HQ", "code": "ANNUAL", "nameEn": "Annual", "nameAr": "سنوية", "isPaid": true, "hasBalance": true, "maxCarryOver": 5,
+                "tiers": [ { "fromYearsOfService": 0, "daysPerYear": 15 }, { "fromYearsOfService": 1, "daysPerYear": 21 } ], "isActive": true, "version": 2 },
+              { "companyCode": "HQ", "code": "UNPAID", "nameEn": "Unpaid", "nameAr": "بدون أجر", "isPaid": false, "hasBalance": false, "maxCarryOver": 0, "tiers": [], "isActive": true, "version": 0 } ]
+            """,
+        ["/api/erp-hr/leave-setup/HQ/types/ANNUAL"] = """{ "companyCode": "HQ", "code": "ANNUAL", "nameEn": "Annual", "nameAr": "سنوية", "tiers": [], "version": 3 }""",
+        ["/api/erp-hr/leave-setup/HQ/settings"] = """{ "companyCode": "HQ", "daysOff": [ 5 ], "version": 1 }""",
+        ["/api/erp-hr/leave-setup/HQ/holidays"] = """[ { "date": "2027-10-06", "nameEn": "Armed Forces Day", "nameAr": "عيد القوات المسلحة" } ]""",
+        ["/api/erp-hr/leave-setup/HQ/holidays/2027-10-06"] = """{}""",
+        ["/api/erp-hr/leave/HQ/pending"] = """
+            [ { "employeeNumber": "E-002", "employeeNameEn": "Omar Said", "employeeNameAr": "عمر سعيد", "sequence": 3, "leaveTypeCode": "ANNUAL",
+                "from": "2027-03-07", "to": "2027-03-11", "halfDay": false, "days": 5, "status": "submitted", "version": 1 } ]
+            """,
+        ["/api/erp-hr/leave/HQ/calendar"] = """
+            [ { "employeeNumber": "E-002", "employeeNameEn": "Omar Said", "employeeNameAr": "عمر سعيد", "sequence": 3, "leaveTypeCode": "ANNUAL",
+                "from": "2027-03-07", "to": "2027-03-11", "halfDay": false, "days": 5, "status": "approved", "version": 2 } ]
+            """,
+        ["/api/erp-hr/leave/HQ/E-001/balances"] = """
+            [ { "leaveTypeCode": "ANNUAL", "nameEn": "Annual", "nameAr": "سنوية", "year": 2027, "carriedOver": 5, "accrued": 21, "taken": 4, "pending": 2, "remaining": 22 } ]
+            """,
+        ["/api/erp-hr/leave/HQ/E-001"] = """
+            [ { "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "leaveTypeCode": "ANNUAL", "from": "2027-04-04", "to": "2027-04-05", "halfDay": false, "days": 2,
+                "status": "draft", "version": 0 },
+              { "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 1, "leaveTypeCode": "ANNUAL", "from": "2027-02-07", "to": "2027-02-10", "halfDay": false, "days": 4,
+                "status": "approved", "version": 2, "decisionNote": "Enjoy" } ]
+            """,
+        ["/api/erp-hr/leave/HQ/E-001/2"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "leaveTypeCode": "ANNUAL", "from": "2027-04-04", "to": "2027-04-05", "halfDay": false, "days": 2, "status": "draft", "version": 1 }""",
+        ["/api/erp-hr/leave/HQ/E-001/2/submit"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 2, "leaveTypeCode": "ANNUAL", "from": "2027-04-04", "to": "2027-04-05", "halfDay": false, "days": 2, "status": "submitted", "version": 1 }""",
+        ["/api/erp-hr/leave/HQ/E-001/1/cancel"] = """{ "companyCode": "HQ", "employeeNumber": "E-001", "sequence": 1, "leaveTypeCode": "ANNUAL", "from": "2027-02-07", "to": "2027-02-10", "halfDay": false, "days": 4, "status": "cancelled", "version": 3 }""",
+        ["/api/erp-hr/leave/HQ/E-002/3/approve"] = """{ "companyCode": "HQ", "employeeNumber": "E-002", "sequence": 3, "leaveTypeCode": "ANNUAL", "from": "2027-03-07", "to": "2027-03-11", "halfDay": false, "days": 5, "status": "approved", "version": 2 }""",
+        ["/api/erp-hr/leave/HQ/E-002/3/reject"] = """{ "companyCode": "HQ", "employeeNumber": "E-002", "sequence": 3, "leaveTypeCode": "ANNUAL", "from": "2027-03-07", "to": "2027-03-11", "halfDay": false, "days": 5, "status": "rejected", "version": 2 }""",
         ["/api/erp-hr/employees/HQ/E-001/status"] = """{ "companyCode": "HQ", "number": "E-001", "nameEn": "Mona Adel", "nameAr": "منى عادل", "hireDate": "2027-01-01", "status": "left", "version": 3 }"""
     };
 

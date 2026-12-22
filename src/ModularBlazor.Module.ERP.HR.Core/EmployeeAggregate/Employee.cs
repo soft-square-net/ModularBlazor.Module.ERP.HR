@@ -147,6 +147,12 @@ public sealed class EmployeeByPersonSpec : SingleResultSpecification<Employee>
     public EmployeeByPersonSpec(string company, string userId) => Query.Where(e => e.CompanyCode == company && e.PersonUserId == userId);
 }
 
+public sealed class EmployeesByNumbersSpec : Specification<Employee>
+{
+    public EmployeesByNumbersSpec(string company, IReadOnlyCollection<string> numbers) =>
+        Query.Where(e => e.CompanyCode == company && numbers.Contains(e.Number)).AsNoTracking();
+}
+
 /// <summary>The employees whose department is the unit or below it.</summary>
 public sealed class EmployeesBelowPathSpec : Specification<Employee>
 {

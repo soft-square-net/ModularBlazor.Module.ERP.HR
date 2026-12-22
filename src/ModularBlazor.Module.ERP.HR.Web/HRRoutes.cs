@@ -11,5 +11,7 @@ public sealed class HRRoutes : ICarterModule
         // One tag keeps one typed client (HRClient) for the module.
         EmployeeEndpoints.Map(app.MapGroup("/employees").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
         ContractEndpoints.Map(app.MapGroup("/contracts").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
+        LeaveSetupEndpoints.Map(app.MapGroup("/leave-setup").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
+        LeaveEndpoints.Map(app.MapGroup("/leave").WithTags("HR").AddEndpointFilter<HRProblemsFilter>());
     }
 }
