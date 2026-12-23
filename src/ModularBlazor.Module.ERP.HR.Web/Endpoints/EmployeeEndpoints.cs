@@ -17,6 +17,7 @@ public static class EmployeeEndpoints
         group.MapPost("/{company}", CreateAsync).RequirePermission(HRPermissions.EmployeesWrite).WithName("HR_CreateEmployee");
         group.MapPut("/{company}/{number}", UpdateAsync).RequirePermission(HRPermissions.EmployeesWrite).WithName("HR_UpdateEmployee");
         group.MapPost("/{company}/{number}/status", ChangeStatusAsync).RequirePermission(HRPermissions.EmployeesWrite).WithName("HR_ChangeEmployeeStatus");
+        group.MapPost("/{company}/replay", ReplayAsync).RequirePermission(HRPermissions.Replay).WithName("HR_ReplayEmployees");
     }
 
     private static async Task<Results<Ok<EmployeePage>, ProblemHttpResult>> ListAsync(
@@ -34,4 +35,7 @@ public static class EmployeeEndpoints
 
     private static async Task<Results<Ok<EmployeeDto>, ProblemHttpResult>> ChangeStatusAsync(string company, string number, StatusChange b, ISender sender, CancellationToken ct) =>
         (await sender.Send(new ChangeEmployeeStatusCommand(company, number, b.Version, b.Status, b.LeftOn, b.Reason), ct)).ToOkResult();
+
+    private static async Task<Results<Ok<ReplayDto>, ProblemHttpResult>> ReplayAsync(string company, ISender sender, CancellationToken ct) =>
+        (await sender.Send(new ReplayEmployeesCommand(company), ct)).ToOkResult();
 }

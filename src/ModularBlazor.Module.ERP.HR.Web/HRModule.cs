@@ -7,7 +7,7 @@ namespace ModularBlazor.Module.ERP.HR.Web;
 
 public sealed class HRModule : IRuntimeModule
 {
-    public ModuleManifest Manifest { get; } = new("erp-hr", "Human resources", "0.1.0", "erp-hr")
+    public ModuleManifest Manifest { get; } = new("erp-hr", "Human resources", "0.2.0", "erp-hr")
     {
         Description = "ERP human resources: a company's employees, their departments (Organization units) and managers. Leave and attendance follow.",
         DefaultSettings = new Dictionary<string, string?> { ["HR:ApiBaseUrl"] = "" },

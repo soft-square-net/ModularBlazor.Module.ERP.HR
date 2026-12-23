@@ -171,6 +171,13 @@ public sealed class EmployeesBelowPathSpec : Specification<Employee>
 }
 
 /// <summary>A page of a company's employees by number, untracked. <c>search</c> looks in numbers, names and national ids.</summary>
+/// <summary>Every employee of a company in number order, a page at a time (for the replay).</summary>
+public sealed class EmployeesOfCompanyPageSpec : Specification<Employee>
+{
+    public EmployeesOfCompanyPageSpec(string company, int skip, int take) =>
+        Query.Where(e => e.CompanyCode == company).OrderBy(e => e.Number).Skip(skip).Take(take).AsNoTracking();
+}
+
 public sealed class EmployeesPageSpec : Specification<Employee>
 {
     public EmployeesPageSpec(string company, string? search, EmployeeStatus? status, int page, int pageSize)

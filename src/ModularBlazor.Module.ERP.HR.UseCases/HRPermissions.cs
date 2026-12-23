@@ -14,6 +14,9 @@ public static class HRPermissions
     public const string AttendanceWrite = "erp-hr.attendance.write";
     public const string AttendanceClose = "erp-hr.attendance.close";
 
+    /// <summary>Sends the employees' events again, for a module that joined later (Expenses, Payroll).</summary>
+    public const string Replay = "erp-hr.replay";
+
     public static IReadOnlyList<PermissionDefinition> All { get; } =
     [
         new(EmployeesRead, "View the employees of a company"),
@@ -26,6 +29,7 @@ public static class HRPermissions
         new(LeaveManage, "Set up leave types and their entitlement, public holidays and the weekly days off") { BlockedWhileActing = true },
         new(AttendanceRead, "View the attendance totals of employees"),
         new(AttendanceWrite, "Enter and import the attendance totals of an open month") { BlockedWhileActing = true },
-        new(AttendanceClose, "Close and reopen a month's attendance; closing sends the totals to Payroll") { BlockedWhileActing = true }
+        new(AttendanceClose, "Close and reopen a month's attendance; closing sends the totals to Payroll") { BlockedWhileActing = true },
+        new(Replay, "Send every employee to the modules that keep a copy of them (Expenses, Payroll) again")
     ];
 }

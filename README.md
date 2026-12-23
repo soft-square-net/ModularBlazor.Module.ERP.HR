@@ -32,6 +32,8 @@ API (`/api/erp-hr/employees`, permissions `erp-hr.employees.read` and `erp-hr.em
 **Event** `erp-hr.employee-changed.v1` is published on every create and change, carrying the whole employee without pay or national id: company, number,
 names, status, hire date, last day, department id and path, manager, user, version. Payroll keeps its copy from it.
 
+**Replay** (`erp-hr.replay`): `POST /api/erp-hr/employees/{company}/replay` publishes the event again for every employee of the company, as each is now and with the employee's own version, and changes nothing in HR. Use it when a module that keeps a copy (Expenses, Payroll) was installed after the employees were made, or missed an event; a copy that already holds that version ignores it. The answer lists how many were sent.
+
 **Screen** `/erp-hr` (menu Human resources, Employees): a MudTail data table with search, status filter and server paging, and a form for one employee.
 
 ## Contracts (H2)

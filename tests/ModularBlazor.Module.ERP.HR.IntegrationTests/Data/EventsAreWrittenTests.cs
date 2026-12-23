@@ -113,4 +113,27 @@ public sealed class EventsAreWrittenTests(PostgreSqlDatabase database) : IClassF
         written.Count(t => t == HREvents.LeaveChanged).ShouldBe(2);      // submitted, approved
         written.Count(t => t == HREvents.AttendanceClosed).ShouldBe(1);  // E-001 (only one with totals or unpaid leave in March; the approved unpaid leave is on 7-8 March)
     }
+
+    [Fact]
+    public async Task AReplaySendsEveryEmployeeOfTheCompanyAgainAndChangesNothing()
+    {
+        await using var context = database.For("outbox2");
+        context.Add(CompanyCopy.Create("HQ", "Nile Press", "دار النيل", "EGP", true, 1));
+        foreach (var (company, number) in new[] { ("HQ", "E-001"), ("HQ", "E-002"), ("OTH", "E-001") })
+            context.Add(Employee.Create(company, number, new EmployeeDetails("Name " + number, null, null, null, new DateOnly(2020, 1, 1), null, null)));
+        await context.SaveChangesAsync(Ct);
+        var before = await context.Set<OutboxMessage>().CountAsync(Ct);
+        var versions = await context.Set<Employee>().AsNoTracking().OrderBy(e => e.CompanyCode).ThenBy(e => e.Number).Select(e => e.Version).ToListAsync(Ct);
+
+        var events = new IntegrationEvents<HRDbContext>(context, new IntegrationEventContext(), new IntegrationEventsSettings<HRDbContext>(new IntegrationEventsOptions { Source = "erp-hr" }));
+        var companies = new CompanyDirectory(new EfRepository<CompanyCopy>(context), new NoCompanies());
+        var replay = (await new ReplayEmployeesHandler(new EfRepository<Employee>(context), companies, events).Handle(new ReplayEmployeesCommand("hq"), Ct)).Value;
+
+        replay.Sent.ShouldHaveSingleItem().ShouldBe(new ReplayCount(HREvents.EmployeeChanged, 2));
+        context.ChangeTracker.Clear();
+        var written = await context.Set<OutboxMessage>().Where(m => m.Type == HREvents.EmployeeChanged).CountAsync(Ct);
+        (await context.Set<OutboxMessage>().CountAsync(Ct)).ShouldBe(before + 2);
+        written.ShouldBeGreaterThanOrEqualTo(2);
+        (await context.Set<Employee>().AsNoTracking().OrderBy(e => e.CompanyCode).ThenBy(e => e.Number).Select(e => e.Version).ToListAsync(Ct)).ShouldBe(versions);
+    }
 }

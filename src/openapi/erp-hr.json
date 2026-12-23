@@ -243,6 +243,36 @@
         }
       }
     },
+    "/api/erp-hr/employees/{company}/replay": {
+      "post": {
+        "tags": [
+          "HR"
+        ],
+        "operationId": "HR_ReplayEmployees",
+        "parameters": [
+          {
+            "name": "company",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/erp-hr/contracts/{company}/{employee}": {
       "get": {
         "tags": [
@@ -2747,6 +2777,40 @@
           },
           "input": {
             "$ref": "#/components/schemas/LeaveTypeInput"
+          }
+        }
+      },
+      "ReplayCount": {
+        "required": [
+          "event",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReplayDto": {
+        "required": [
+          "company",
+          "sent"
+        ],
+        "type": "object",
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "sent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplayCount"
+            }
           }
         }
       },
